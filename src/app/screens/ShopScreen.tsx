@@ -1,0 +1,189 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  CATEGORY_INFO,
+  describeTierBonus,
+  MAX_UPGRADE_LEVEL,
+  UPGRADE_CATEGORIES,
+  UPGRADES,
+  type UpgradeCategory,
+  type UpgradeTier,
+} from '../../game/config/shop'
+import { useAppDispatch, useAppSelector } from '../../state/hooks'
+import { purchaseUpgrade } from '../../state/playerSlice'
+import { getPurchaseStatus, selectGold, selectShopCategory, selectUpgrades } from '../../state/selectors'
+import { setShopCategory } from '../../state/uiSlice'
+import { IconCheck, IconLock } from '../components/icons'
+import { ScreenHeader } from '../components/ScreenHeader'
+import { formatGold } from '../format'
+import { useAppStore } from '../hooks'
+
+const PURCHASE_TOAST_MS = 2500
+
+interface PurchaseToast {
+  id: number
+  text: string
+}
+
+function CategoryTabs({ active }: { active: UpgradeCategory }) {
+  const dispatch = useAppDispatch()
+  const upgrades = useAppSelector(selectUpgrades)
+  const tabs = useRef(new Map<UpgradeCategory, HTMLButtonElement>())
+
+  // Arrow keys move between tabs (WAI-ARIA tabs pattern, automatic activation).
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (step === 0) return
+    event.preventDefault()
+    const n = UPGRADE_CATEGORIES.length
+    const next = UPGRADE_CATEGORIES[(UPGRADE_CATEGORIES.indexOf(active) + step + n) % n]
+    dispatch(setShopCategory(next))
+    tabs.current.get(next)?.focus()
+  }
+
+  return (
+    <div className="tabs" role="tablist" aria-label="Upgrade categories" onKeyDown={onKeyDown}>
+      {UPGRADE_CATEGORIES.map((category) => {
+        const selected = category === active
+        return (
+          <button
+            key={category}
+            ref={(el) => {
+              if (el) tabs.current.set(category, el)
+              else tabs.current.delete(category)
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${category}`}
+            aria-selected={selected}
+            aria-controls="shop-panel"
+            tabIndex={selected ? 0 : -1}
+            className="tab"
+            onClick={() => dispatch(setShopCategory(category))}
+          >
+            <span className="tab__label">{CATEGORY_INFO[category].label}</span>
+            <span className="tab__level">
+              Lv {upgrades[category]}/{MAX_UPGRADE_LEVEL}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+interface TierRowProps {
+  category: UpgradeCategory
+  tier: UpgradeTier
+  level: number
+  onBuy: (category: UpgradeCategory, level: number) => void
+}
+
+function TierStatus({ category, tier, level, onBuy }: TierRowProps) {
+  const status = useAppSelector((s) => getPurchaseStatus(s, category, level))
+  const gold = useAppSelector(selectGold)
+  switch (status) {
+    case 'owned':
+      return (
+        <span className="badge badge--owned">
+          <IconCheck />
+          Owned
+        </span>
+      )
+    case 'available':
+      return (
+        <button
+          type="button"
+          className="btn btn--primary btn--block"
+          onClick={() => onBuy(category, level)}
+          aria-label={`Buy ${tier.name} for ${formatGold(tier.cost)}`}
+        >
+          Buy
+        </button>
+      )
+    case 'tooExpensive':
+      return (
+        <button type="button" className="btn btn--block" disabled>
+          Need {formatGold(tier.cost - gold)} more
+        </button>
+      )
+    case 'locked':
+      return (
+        <span className="locked-note locked-note--small">
+          <IconLock />
+          <span>Buy the previous tier first</span>
+        </span>
+      )
+  }
+}
+
+function TierRow(props: TierRowProps) {
+  const { category, tier, level } = props
+  return (
+    <li className="tier">
+      <span className="tier__level" aria-label={`Level ${level}`}>
+        {level}
+      </span>
+      <div className="tier__text">
+        <h3 className="tier__name">{tier.name}</h3>
+        <p className="tier__desc">{tier.description}</p>
+        <p className="tier__bonus">{describeTierBonus(category, tier.value)}</p>
+      </div>
+      <p className="tier__cost">{tier.cost === 0 ? 'Free' : formatGold(tier.cost)}</p>
+      <div className="tier__status">
+        <TierStatus {...props} />
+      </div>
+    </li>
+  )
+}
+
+function usePurchaseToast() {
+  const [toast, setToast] = useState<PurchaseToast | null>(null)
+  useEffect(() => {
+    if (!toast) return
+    const timer = window.setTimeout(() => setToast(null), PURCHASE_TOAST_MS)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+  const show = (text: string) => setToast((prev) => ({ id: (prev?.id ?? 0) + 1, text }))
+  return [toast, show] as const
+}
+
+export function ShopScreen() {
+  const dispatch = useAppDispatch()
+  const store = useAppStore()
+  const category = useAppSelector(selectShopCategory)
+  const level = useAppSelector((s) => s.player.upgrades[category])
+  const [toast, showToast] = usePurchaseToast()
+
+  const buy = (cat: UpgradeCategory, tierLevel: number) => {
+    dispatch(purchaseUpgrade({ category: cat }))
+    // The reducer validates the purchase; only announce it if it actually went through.
+    if (store.getState().player.upgrades[cat] === tierLevel) {
+      showToast(`Purchased ${UPGRADES[cat][tierLevel - 1].name}`)
+    }
+  }
+
+  return (
+    <section className="screen screen--menu" aria-labelledby="shop-title">
+      <ScreenHeader id="shop-title" title="Shop" />
+      <CategoryTabs active={category} />
+      <div className="shop-panel" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${category}`}>
+        <p className="shop-panel__summary">
+          {CATEGORY_INFO[category].statLabel}: level {level} of {MAX_UPGRADE_LEVEL}
+        </p>
+        <ul className="tier-list">
+          {UPGRADES[category].map((tier, i) => (
+            <TierRow key={tier.name} category={category} tier={tier} level={i + 1} onBuy={buy} />
+          ))}
+        </ul>
+      </div>
+      <div className="shop-footer" role="status" aria-live="polite">
+        {toast && (
+          <p key={toast.id} className="toast toast--success">
+            <IconCheck />
+            <span>{toast.text}</span>
+          </p>
+        )}
+      </div>
+    </section>
+  )
+}
