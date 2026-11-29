@@ -1,0 +1,100 @@
+import type { ReactNode } from 'react'
+import { useAppDispatch, useAppSelector } from '../../state/hooks'
+import { selectStats } from '../../state/selectors'
+import { navigate } from '../../state/uiSlice'
+import { GoldBadge } from '../components/GoldBadge'
+import { IconBag, IconBoat, IconMuseum, IconWrench } from '../components/icons'
+import { formatGold, formatInt } from '../format'
+
+interface MenuItemProps {
+  icon: ReactNode
+  label: string
+  hint: string
+  onClick?: () => void
+  primary?: boolean
+  autoFocus?: boolean
+}
+
+function MenuItem({ icon, label, hint, onClick, primary, autoFocus }: MenuItemProps) {
+  const disabled = !onClick
+  return (
+    <li>
+      <button
+        type="button"
+        className={`menu-item plank${primary ? ' menu-item--primary' : ''}`}
+        onClick={onClick}
+        disabled={disabled}
+        autoFocus={autoFocus}
+      >
+        <span className="menu-item__icon">{icon}</span>
+        <span className="menu-item__label">{label}</span>
+        <span className={disabled ? 'tag' : 'menu-item__hint'}>{hint}</span>
+      </button>
+    </li>
+  )
+}
+
+function StatsPanel() {
+  const stats = useAppSelector(selectStats)
+  return (
+    <section className="panel stats" aria-labelledby="stats-title">
+      <h2 id="stats-title" className="panel__title">
+        Logbook
+      </h2>
+      <dl className="stats__list">
+        <div>
+          <dt>Trips</dt>
+          <dd>{formatInt(stats.tripsCompleted)}</dd>
+        </div>
+        <div>
+          <dt>Fish caught</dt>
+          <dd>{formatInt(stats.fishCaught)}</dd>
+        </div>
+        <div>
+          <dt>Total earned</dt>
+          <dd className="text-gold">{formatGold(stats.totalEarned)}</dd>
+        </div>
+      </dl>
+    </section>
+  )
+}
+
+export function VillageScreen() {
+  const dispatch = useAppDispatch()
+  return (
+    <section className="screen screen--village" aria-labelledby="village-title">
+      <header className="village__header">
+        <div className="panel village__sign">
+          <h1 id="village-title" className="village__title charcoal">
+            Frostbite Bay
+          </h1>
+          <p className="village__tagline">A small fishing village at the edge of the ice.</p>
+        </div>
+        <GoldBadge />
+      </header>
+      <div className="village__body">
+        <nav aria-label="Village">
+          <ul className="menu">
+            <MenuItem
+              icon={<IconBoat />}
+              label="Go Fishing"
+              hint="Pick a fishing ground"
+              primary
+              autoFocus
+              onClick={() => dispatch(navigate('areaSelect'))}
+            />
+            <MenuItem
+              icon={<IconBag />}
+              label="Shop"
+              hint="Upgrade your gear"
+              onClick={() => dispatch(navigate('shop'))}
+            />
+            <MenuItem icon={<IconMuseum />} label="Fish Museum" hint="Coming soon" />
+            <MenuItem icon={<IconWrench />} label="Workshop" hint="Coming soon" />
+          </ul>
+        </nav>
+        <StatsPanel />
+      </div>
+    </section>
+  )
+}

@@ -1,0 +1,97 @@
+import { isAreaId } from '../game/config/areas'
+import { SPECIES } from '../game/config/species'
+import { isValidUpgradeLevels } from '../game/loadout'
+import { createInitialPlayerState, type PlayerState } from './playerSlice'
+
+export const SAVE_KEY = 'penguin-fishing/save'
+export const SAVE_VERSION = 1
+
+interface SaveFileV1 {
+  version: 1
+  player: PlayerState
+}
+
+const isFiniteNonNeg = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+
+/** Validate & normalise an untrusted player object; returns undefined if unusable. */
+export function parsePlayer(raw: unknown): PlayerState | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const p = raw as Record<string, unknown>
+  if (!isFiniteNonNeg(p.gold) || !isValidUpgradeLevels(p.upgrades)) return undefined
+
+  const base = createInitialPlayerState()
+  const stats = (typeof p.stats === 'object' && p.stats !== null ? p.stats : {}) as Record<string, unknown>
+  const best: PlayerState['stats']['bestCatchKg'] = {}
+  if (typeof stats.bestCatchKg === 'object' && stats.bestCatchKg !== null) {
+    for (const [k, v] of Object.entries(stats.bestCatchKg)) {
+      if (Object.prototype.hasOwnProperty.call(SPECIES, k) && isFiniteNonNeg(v)) {
+        best[k as keyof typeof SPECIES] = v
+      }
+    }
+  }
+  const lastTrip =
+    typeof p.lastTrip === 'object' &&
+    p.lastTrip !== null &&
+    isAreaId((p.lastTrip as { areaId?: unknown }).areaId)
+      ? (p.lastTrip as PlayerState['lastTrip'])
+      : null
+
+  return {
+    gold: Math.floor(p.gold),
+    upgrades: { ...p.upgrades },
+    stats: {
+      tripsCompleted: isFiniteNonNeg(stats.tripsCompleted) ? stats.tripsCompleted : base.stats.tripsCompleted,
+      fishCaught: isFiniteNonNeg(stats.fishCaught) ? stats.fishCaught : base.stats.fishCaught,
+      totalEarned: isFiniteNonNeg(stats.totalEarned) ? stats.totalEarned : base.stats.totalEarned,
+      bestCatchKg: best,
+    },
+    lastTrip,
+  }
+}
+
+/** Migrate any known save format to the current one. */
+export function migrateSave(raw: unknown): PlayerState | undefined {
+  if (typeof raw !== 'object' || raw === null) return undefined
+  const version = (raw as { version?: unknown }).version
+  switch (version) {
+    case 1:
+      return parsePlayer((raw as SaveFileV1).player)
+    default:
+      return undefined
+  }
+}
+
+const storage = (): Storage | undefined => {
+  try {
+    return typeof localStorage === 'undefined' ? undefined : localStorage
+  } catch {
+    return undefined
+  }
+}
+
+export function loadPlayer(): PlayerState | undefined {
+  try {
+    const text = storage()?.getItem(SAVE_KEY)
+    return text ? migrateSave(JSON.parse(text)) : undefined
+  } catch (error) {
+    console.warn('[save] ignoring unreadable save', error)
+    return undefined
+  }
+}
+
+export function savePlayer(player: PlayerState): void {
+  try {
+    const file: SaveFileV1 = { version: SAVE_VERSION, player }
+    storage()?.setItem(SAVE_KEY, JSON.stringify(file))
+  } catch (error) {
+    console.warn('[save] could not write save', error)
+  }
+}
+
+export function clearSave(): void {
+  try {
+    storage()?.removeItem(SAVE_KEY)
+  } catch {
+    // ignore
+  }
+}

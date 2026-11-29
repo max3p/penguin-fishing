@@ -1,69 +1,69 @@
-# React + TypeScript + Vite
+# Penguin Fishing
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A small fishing game: a penguin rows out from Frostbite Bay, drops a hook down a procedurally generated
+cave, catches fish, and sells them in the village to buy better gear and reach deeper, darker fishing grounds.
 
-Currently, two official plugins are available:
+Built with [Phaser 3](https://phaser.io) (the fishing world), React (all UI) and Redux Toolkit (persistent
+player state), bundled with Vite.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Getting started
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      ...tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      ...tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      ...tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev        # http://localhost:5173
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+| Script                    | What it does                                                            |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`             | Dev server with HMR                                                     |
+| `npm run build`           | Type-check and build to `dist/`                                         |
+| `npm test`                | Unit tests (Vitest)                                                     |
+| `npm run lint`            | ESLint (type-aware)                                                     |
+| `npm run format`          | Prettier                                                                |
+| `npm run check`           | Everything CI runs                                                      |
+| `npm run art:placeholder` | Regenerate the placeholder menu art in `src/assets/ui/` (overwrites it) |
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Controls
 
-export default tseslint.config([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+| Action                | Mouse / touch                  | Keyboard                  |
+| --------------------- | ------------------------------ | ------------------------- |
+| Cast                  | Click / tap the water          | —                         |
+| Steer the hook        | Move the pointer (touch: drag) | ← → / A D                 |
+| Sink faster           | —                              | Hold Space, Shift, ↓ or S |
+| Reel in               | Click / tap again              | —                         |
+| Return to the village | HUD button                     | Esc                       |
+
+In development builds, press <kbd>`</kbd> to toggle the debug panel (add gold, reset the save).
+
+## Progression
+
+Every shop upgrade changes gameplay:
+
+| Upgrade | Effect                                                 |
+| ------- | ------------------------------------------------------ |
+| Rod     | How deep you can cast                                  |
+| Line    | How deep the hook can go (capped by each area's floor) |
+| Hook    | Hook hitbox size                                       |
+| Bucket  | Carrying capacity (fish that don't fit swim away)      |
+| Boat    | Which fishing grounds you can reach                    |
+
+Progress is saved to `localStorage` automatically.
+
+## Project layout
+
 ```
+src/
+  main.tsx            React entry
+  app/                React UI: screens, HUD, toasts, debug panel
+  state/              Redux store, slices, selectors, save/load
+  game/               Engine-agnostic game logic (no Phaser imports)
+    config/           Species, areas, shop tiers, tuning — all typed data
+    sim/              Fixed-timestep simulation: world gen, hook, fish, collision
+    bridge.ts         Typed event channel between Phaser and React
+  phaser/             Rendering of the fishing world (scenes, views, input)
+  assets/             Sprites (game) and ui/ (menu art — see docs/art-spec.md)
+```
+
+See [docs/architecture.md](docs/architecture.md) for how the pieces fit together (including how the pixel-art
+rendering works), [docs/art-spec.md](docs/art-spec.md) for the exact size of every piece of art, and
+[docs/plan.md](docs/plan.md) for the refactor plan this structure came from.

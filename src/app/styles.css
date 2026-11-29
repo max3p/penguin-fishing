@@ -1,0 +1,990 @@
+/*
+ * Penguin Fishing — global styles.
+ *
+ * PIXEL GRID: the stage is exactly 400 x 300 "art pixels" (the same grid the Phaser canvas renders at).
+ * App sets `--px` on the stage to the CSS size of one art pixel, which is always a whole number of device
+ * pixels. EVERY size in this file is a whole multiple of var(--px) — borders, padding, gaps, font sizes,
+ * line heights — so the menus land on the same chunky pixels as the game. Do not use em/rem/%/cqw for
+ * sizes (percentages for layout are fine).
+ *
+ * LOOK: penguin-scribbled charcoal on wooden planks. Panels are pale planks in a dark nailed frame, the
+ * menu screens sit on a dark plank wall, and hovered / primary controls get a hand-drawn charcoal box that
+ * "boils" (cycles through three scribble drawings). The art lives in src/assets/ui (see docs/art-spec.md).
+ *
+ * FONTS: Tiny5 (body) is drawn on an exact pixel grid with an 8 px em: use it at 8 or 16 art px with
+ * line heights that keep the baseline on the grid (11/9 for 8 px, 20/18 for 16 px). Pixelify Sans
+ * (display) is used for titles at 16 / 24 art px.
+ */
+
+/* ---------------------------------------------------------------- tokens */
+:root {
+  color-scheme: dark;
+  --px: 2px; /* overwritten on .stage by App */
+
+  --font-body: 'Tiny5', ui-monospace, monospace;
+  --font-display: 'Pixelify Sans', 'Tiny5', ui-monospace, monospace;
+
+  /* Charcoal and inks (for text on the pale planks; all >= 4.5:1 on --c-plank) */
+  --c-charcoal: #231c1a;
+  --c-charcoal-soft: #3d3330;
+  --c-muted: #4a3328;
+  --c-ink: #16345c;
+  --c-gold: #5c3300;
+  --c-success: #1d4419;
+  --c-danger: #6e170d;
+  --c-warning: #5e3000;
+
+  /* Chalk (for text on the dark wall / water) */
+  --c-chalk: #f1e8d6;
+  --c-chalk-muted: #cbb89c;
+  --c-gold-bright: #ffd46b;
+
+  /* Wood (keep in sync with scripts/generate-ui-art.mjs) */
+  --c-plank-highlight: #edcf9f;
+  --c-plank: #d9b37c;
+  --c-plank-dark: #c49a64;
+  --c-plank-shade: #a77c4c;
+  --c-wood-dark: #8a5d38;
+  --c-wood-shadow: #6a4428;
+  --c-wood-gap: #3e2615;
+  --c-wall: #68442a;
+
+  /* Meter fills */
+  --c-fill-ice: #4a9cc9;
+  --c-fill-warning: #d08a2c;
+  --c-fill-danger: #b8402c;
+
+  --c-focus: #ffe27a;
+  --c-abyss: #07090d; /* page around the stage */
+  --overlay-bg: rgb(7 9 13 / 0.72);
+
+  --img-planks: url('../assets/ui/planks.png');
+  --img-wall: url('../assets/ui/wall.png');
+  --img-frame: url('../assets/ui/frame.png');
+  --img-hatch: url('../assets/ui/hatch.png');
+  --img-grain: url('../assets/ui/grain.png');
+  --img-village: url('../assets/ui/village.png');
+  --img-underline: url('../assets/ui/underline-0.png');
+}
+
+/* ------------------------------------------------------------------ base */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--c-abyss);
+  color: var(--c-charcoal);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  margin: 0;
+}
+
+:focus-visible {
+  outline: calc(2 * var(--px)) solid var(--c-focus);
+  outline-offset: var(--px);
+}
+
+.icon {
+  width: calc(9 * var(--px));
+  height: calc(9 * var(--px));
+  flex: none;
+}
+
+.num {
+  text-align: right;
+}
+
+.text-gold {
+  color: var(--c-gold);
+}
+
+/* ----------------------------------------------------------------- stage */
+.page {
+  position: fixed;
+  inset: 0;
+  background: var(--c-abyss);
+}
+
+.stage {
+  position: absolute; /* left/top set by App, on whole device pixels */
+  width: calc(400 * var(--px));
+  height: calc(300 * var(--px));
+  overflow: hidden;
+  background: #0b1a2e;
+  user-select: none;
+  /* Inherited: every background, border-image and <img> inside is scaled with hard pixel edges. */
+  image-rendering: pixelated;
+  font-family: var(--font-body);
+  font-size: calc(8 * var(--px));
+  line-height: calc(11 * var(--px));
+  font-synthesis: none;
+  /* Pixelify Sans's "fi" ligature reads as "A" ("Start Ashing"). */
+  font-variant-ligatures: none;
+  -webkit-font-smoothing: none;
+}
+
+.game-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.game-canvas canvas {
+  display: block;
+}
+
+/* Thin charcoal scrollbars for the lists that scroll. */
+.stage * {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-wood-gap) transparent;
+}
+
+/* ------------------------------------------------------------ text styles */
+.display {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+/* Charcoal rubbed onto wood: the letters are clipped out of a charcoal fill sprinkled with lighter grain. */
+.charcoal {
+  color: transparent;
+  background:
+    var(--img-grain) 0 0 / calc(16 * var(--px)) calc(16 * var(--px)) repeat,
+    var(--c-charcoal);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Chalk on the dark wall: off-white with a 1 px charcoal drop shadow. */
+.chalk {
+  color: var(--c-chalk);
+  text-shadow: var(--px) var(--px) 0 var(--c-wood-gap);
+}
+
+/* -------------------------------------------------------------- surfaces */
+/* A pale plank board in a dark nailed frame (9-slice). */
+.panel {
+  border: calc(6 * var(--px)) solid transparent;
+  border-image: var(--img-frame) 6 / calc(6 * var(--px)) repeat;
+  background: var(--img-planks) 0 0 / calc(128 * var(--px)) calc(40 * var(--px)) repeat padding-box;
+  color: var(--c-charcoal);
+}
+
+/* A plank strip without the heavy frame: 1 px dark edge, light top bevel, shaded bottom. */
+.plank {
+  border: var(--px) solid var(--c-wood-gap);
+  background: var(--img-planks) 0 0 / calc(128 * var(--px)) calc(40 * var(--px)) repeat;
+  box-shadow:
+    inset 0 var(--px) 0 var(--c-plank-highlight),
+    inset 0 calc(-2 * var(--px)) 0 var(--c-plank-shade);
+  color: var(--c-charcoal);
+}
+
+.panel__title {
+  display: inline-block;
+  padding-bottom: calc(4 * var(--px));
+  /* A scribbled charcoal underline. */
+  background: var(--img-underline) 0 100% / calc(24 * var(--px)) calc(4 * var(--px)) repeat-x;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(16 * var(--px));
+  line-height: calc(16 * var(--px));
+}
+
+/* --------------------------------------------------- the charcoal scribble */
+/*
+ * A hand-drawn charcoal box drawn just outside every control (9-slice, 10 px slices with the strokes 3–4 px
+ * in). It shows on hover / keyboard focus, and permanently on primary actions and the selected tab. It
+ * "boils": three slightly different drawings cycle a few times a second, like an animated sketch.
+ */
+:is(.btn, .menu-item, .tab) {
+  position: relative;
+}
+
+:is(.btn, .menu-item, .tab)::after {
+  content: '';
+  position: absolute;
+  inset: calc(-5 * var(--px));
+  border: calc(10 * var(--px)) solid transparent;
+  border-image: url('../assets/ui/scribble-0.png') 10 / calc(10 * var(--px)) repeat;
+  pointer-events: none;
+  opacity: 0;
+}
+
+:is(.btn, .menu-item, .tab):hover:not(:disabled)::after,
+:is(.btn, .menu-item, .tab):focus-visible::after,
+.btn--primary::after,
+.menu-item--primary::after,
+.tab[aria-selected='true']::after {
+  opacity: 1;
+  animation: boil 0.6s infinite;
+}
+
+@keyframes boil {
+  0% {
+    border-image-source: url('../assets/ui/scribble-0.png');
+  }
+  33.3% {
+    border-image-source: url('../assets/ui/scribble-1.png');
+  }
+  66.6% {
+    border-image-source: url('../assets/ui/scribble-2.png');
+  }
+}
+
+/* --------------------------------------------------------------- screens */
+.screen {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  padding: calc(8 * var(--px));
+  gap: calc(6 * var(--px));
+  animation: fade-in 180ms steps(3, end);
+}
+
+/* Menu screens are a dark plank wall. */
+.screen--menu {
+  background: var(--img-wall) 0 0 / calc(128 * var(--px)) calc(48 * var(--px)) repeat var(--c-wall);
+}
+
+.screen--overlay {
+  align-items: center;
+  justify-content: center;
+  background:
+    linear-gradient(var(--overlay-bg), var(--overlay-bg)),
+    var(--img-wall) 0 0 / calc(128 * var(--px)) calc(48 * var(--px)) repeat var(--c-wall);
+}
+
+.screen-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(8 * var(--px));
+  min-height: calc(22 * var(--px));
+}
+
+.screen-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(24 * var(--px));
+  line-height: calc(24 * var(--px));
+}
+
+.gold-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3 * var(--px));
+  padding: calc(3 * var(--px)) calc(6 * var(--px));
+  color: var(--c-gold);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------- buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4 * var(--px));
+  min-height: calc(19 * var(--px));
+  padding: calc(3 * var(--px)) calc(8 * var(--px)) calc(4 * var(--px));
+  border: var(--px) solid var(--c-wood-gap);
+  background: var(--img-planks) 0 0 / calc(128 * var(--px)) calc(40 * var(--px)) repeat;
+  box-shadow:
+    inset 0 var(--px) 0 var(--c-plank-highlight),
+    inset 0 calc(-2 * var(--px)) 0 var(--c-plank-shade);
+  color: var(--c-charcoal);
+  text-align: center;
+  cursor: pointer;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(var(--px));
+  box-shadow: inset 0 var(--px) 0 var(--c-plank-shade);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+  background: var(--c-plank-dark);
+  box-shadow: none;
+  color: var(--c-muted);
+}
+
+/* Primary actions are circled in charcoal all the time (and the label is bolder). */
+.btn--primary {
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(16 * var(--px));
+  line-height: calc(11 * var(--px));
+}
+
+.btn--hud {
+  background: var(--img-planks) 0 0 / calc(128 * var(--px)) calc(40 * var(--px)) repeat;
+}
+
+.btn--danger {
+  color: var(--c-danger);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+.btn--wide {
+  min-width: calc(120 * var(--px));
+}
+
+.btn--small {
+  min-height: 0;
+  padding: var(--px) calc(4 * var(--px)) calc(2 * var(--px));
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3 * var(--px));
+}
+
+.badge--owned {
+  color: var(--c-success);
+}
+
+.tag {
+  color: var(--c-muted);
+  white-space: nowrap;
+}
+
+.locked-note {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3 * var(--px));
+  color: var(--c-muted);
+}
+
+.locked-note--small {
+  line-height: calc(9 * var(--px));
+}
+
+.swatch {
+  display: inline-block;
+  width: calc(7 * var(--px));
+  height: calc(7 * var(--px));
+  flex: none;
+  border: var(--px) solid var(--c-charcoal);
+}
+
+/* ---------------------------------------------------------------- meters */
+.meter {
+  height: calc(5 * var(--px));
+  border: var(--px) solid var(--c-charcoal);
+  background: var(--c-wood-shadow);
+  overflow: hidden;
+}
+
+.meter__fill {
+  height: 100%;
+  background: var(--img-hatch) 0 0 / calc(4 * var(--px)) calc(4 * var(--px)) repeat var(--c-fill-ice);
+  transition: width 200ms steps(4, end);
+}
+
+.meter--warning .meter__fill {
+  background-color: var(--c-fill-warning);
+}
+
+.meter--danger .meter__fill {
+  background-color: var(--c-fill-danger);
+}
+
+/* --------------------------------------------------------------- village */
+.screen--village {
+  padding: calc(10 * var(--px)) calc(12 * var(--px));
+  gap: calc(10 * var(--px));
+  background: var(--img-village) 0 0 / calc(400 * var(--px)) calc(300 * var(--px)) no-repeat #12334f;
+}
+
+.village__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: calc(8 * var(--px));
+}
+
+.village__sign {
+  padding: calc(3 * var(--px)) calc(8 * var(--px)) calc(4 * var(--px));
+}
+
+.village__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(24 * var(--px));
+  line-height: calc(26 * var(--px));
+}
+
+.village__tagline {
+  color: var(--c-muted);
+}
+
+.village__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(124 * var(--px));
+  align-items: start;
+  gap: calc(12 * var(--px));
+}
+
+.menu {
+  display: grid;
+  gap: calc(6 * var(--px));
+}
+
+.menu-item {
+  display: grid;
+  grid-template-columns: calc(13 * var(--px)) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(6 * var(--px));
+  width: 100%;
+  min-height: calc(26 * var(--px));
+  padding: calc(3 * var(--px)) calc(8 * var(--px)) calc(4 * var(--px));
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-item:active:not(:disabled) {
+  transform: translateY(var(--px));
+}
+
+.menu-item:disabled {
+  cursor: not-allowed;
+  background: var(--c-plank-dark);
+  box-shadow: none;
+  color: var(--c-muted);
+}
+
+.menu-item__icon {
+  display: grid;
+  place-items: center;
+}
+
+.menu-item__label {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(16 * var(--px));
+  line-height: calc(16 * var(--px));
+}
+
+/* Unavailable rooms: the label is scratched out with a charcoal line. */
+.menu-item:disabled .menu-item__label {
+  text-decoration: line-through;
+  text-decoration-thickness: var(--px);
+}
+
+.menu-item__hint {
+  color: var(--c-muted);
+  text-align: right;
+}
+
+.stats {
+  padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(4 * var(--px));
+}
+
+.stats__list {
+  display: grid;
+  gap: calc(3 * var(--px));
+  margin-top: calc(4 * var(--px));
+}
+
+.stats__list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--px));
+  padding-bottom: calc(3 * var(--px));
+  border-bottom: var(--px) dashed var(--c-plank-shade);
+}
+
+.stats__list > div:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.stats__list dt {
+  color: var(--c-muted);
+}
+
+/* ----------------------------------------------------------- area select */
+.area-list {
+  display: grid;
+  gap: calc(4 * var(--px));
+  min-height: 0;
+  overflow-y: auto;
+  /* Room for the scribble that hovered buttons draw outside themselves. */
+  padding: calc(4 * var(--px));
+  margin: calc(-4 * var(--px));
+}
+
+.area-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(124 * var(--px));
+  align-items: center;
+  gap: calc(10 * var(--px));
+  padding: calc(4 * var(--px)) calc(8 * var(--px)) calc(5 * var(--px));
+}
+
+.area-card--locked {
+  background: var(--c-plank-dark);
+  box-shadow: none;
+}
+
+.area-card__name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(16 * var(--px));
+  line-height: calc(16 * var(--px));
+}
+
+.area-card__desc {
+  color: var(--c-muted);
+}
+
+.area-card__side {
+  display: grid;
+  justify-items: stretch;
+  gap: calc(5 * var(--px));
+}
+
+.area-card__depth {
+  color: var(--c-ink);
+  text-align: center;
+}
+
+.area-card__side .locked-note {
+  justify-content: center;
+  min-height: calc(19 * var(--px));
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ shop */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: calc(4 * var(--px));
+}
+
+.tab {
+  display: grid;
+  padding: calc(2 * var(--px)) calc(2 * var(--px)) calc(3 * var(--px));
+  cursor: pointer;
+  text-align: center;
+  color: var(--c-muted);
+  line-height: calc(9 * var(--px));
+}
+
+.tab[aria-selected='true'] {
+  color: var(--c-charcoal);
+  background: var(--c-plank-highlight);
+}
+
+.tab__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shop-panel {
+  display: flex;
+  flex-direction: column;
+  gap: calc(3 * var(--px));
+  flex: 1;
+  min-height: 0;
+}
+
+.shop-panel__summary {
+  color: var(--c-chalk-muted);
+}
+
+.tier-list {
+  display: grid;
+  align-content: start;
+  gap: calc(3 * var(--px));
+  min-height: 0;
+  overflow-y: auto;
+  padding: calc(4 * var(--px));
+  margin: calc(-4 * var(--px));
+}
+
+/* Fixed columns: the cost and status cells can never run into each other. */
+.tier {
+  display: grid;
+  grid-template-columns: calc(11 * var(--px)) minmax(0, 1fr) calc(44 * var(--px)) calc(78 * var(--px));
+  align-items: center;
+  gap: calc(6 * var(--px));
+  padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(3 * var(--px));
+}
+
+.tier__level {
+  display: grid;
+  place-items: center;
+  width: calc(11 * var(--px));
+  height: calc(11 * var(--px));
+  border: var(--px) solid var(--c-charcoal);
+}
+
+.tier__text {
+  line-height: calc(9 * var(--px));
+}
+
+.tier__name {
+  font-weight: 400;
+  font-size: calc(8 * var(--px));
+}
+
+.tier__desc {
+  color: var(--c-muted);
+}
+
+.tier__bonus {
+  color: var(--c-ink);
+}
+
+.tier__cost {
+  color: var(--c-gold);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.tier__status {
+  display: flex;
+  justify-content: center;
+  text-align: center;
+}
+
+.tier__status .btn {
+  line-height: calc(9 * var(--px));
+}
+
+.shop-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: calc(15 * var(--px));
+}
+
+/* ---------------------------------------------------------------- toasts */
+.toast {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4 * var(--px));
+  max-width: 100%;
+  padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(3 * var(--px));
+  animation: toast-in 160ms steps(2, end);
+}
+
+.toast--success {
+  color: var(--c-success);
+}
+
+.toast--notice {
+  color: var(--c-warning);
+}
+
+.toast__count {
+  color: var(--c-muted);
+}
+
+.toast-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(3 * var(--px));
+}
+
+/* --------------------------------------------------------------- results */
+.results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(5 * var(--px));
+  width: calc(270 * var(--px));
+  max-height: 100%;
+  padding: calc(4 * var(--px)) calc(8 * var(--px)) calc(8 * var(--px));
+  animation: toast-in 160ms steps(2, end);
+}
+
+.results__title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(24 * var(--px));
+  line-height: calc(26 * var(--px));
+}
+
+.results__area {
+  color: var(--c-ink);
+}
+
+/* The whole table scrolls (header and total stay pinned), so a scrollbar narrows every row equally
+   and the columns stay aligned. */
+.results__table {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  border-top: var(--px) solid var(--c-charcoal);
+  border-bottom: var(--px) solid var(--c-charcoal);
+}
+
+.results__list {
+  flex: none;
+}
+
+.results__row--head,
+.results__row--total {
+  position: sticky;
+  z-index: 1;
+  background: var(--c-plank);
+}
+
+.results__row--head {
+  top: 0;
+  color: var(--c-muted);
+  border-bottom: var(--px) solid var(--c-charcoal);
+}
+
+.results__row--total {
+  bottom: 0;
+  border-top: var(--px) solid var(--c-charcoal);
+}
+
+.results__row {
+  display: grid;
+  grid-template-columns: calc(7 * var(--px)) minmax(0, 1fr) calc(28 * var(--px)) calc(40 * var(--px)) calc(
+      40 * var(--px)
+    );
+  align-items: center;
+  gap: calc(5 * var(--px));
+  padding: var(--px) calc(2 * var(--px));
+}
+
+.results__list .results__row + .results__row {
+  border-top: var(--px) dashed var(--c-plank-shade);
+}
+
+.results__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.results__purse {
+  color: var(--c-muted);
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------- hud */
+.hud {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(6 * var(--px));
+  /* Clicks pass through to the canvas; only buttons opt back in. */
+  pointer-events: none;
+}
+
+.hud button,
+.hud__interactive {
+  pointer-events: auto;
+}
+
+.hud__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: calc(6 * var(--px));
+}
+
+.hud__right {
+  display: flex;
+  align-items: flex-start;
+  gap: calc(5 * var(--px));
+  margin-left: auto;
+}
+
+.hud-panel {
+  display: grid;
+  gap: calc(2 * var(--px));
+  min-width: calc(90 * var(--px));
+  padding: calc(2 * var(--px)) calc(5 * var(--px)) calc(5 * var(--px));
+}
+
+.hud-panel__label {
+  color: var(--c-muted);
+}
+
+.hud-panel__value {
+  font-size: calc(16 * var(--px));
+  line-height: calc(18 * var(--px));
+  white-space: nowrap;
+}
+
+.hud-panel__meta {
+  color: var(--c-muted);
+}
+
+/* Bottom band: stays in the lower quarter, clear of the boat (~32% from the top). */
+.hud__bottom {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(4 * var(--px));
+  max-height: 40%;
+}
+
+.hud-instruction {
+  padding: var(--px) calc(6 * var(--px)) calc(2 * var(--px));
+  text-align: center;
+}
+
+.hud-prompt {
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--px));
+  padding: calc(2 * var(--px)) calc(4 * var(--px)) calc(2 * var(--px)) calc(6 * var(--px));
+  animation: toast-in 160ms steps(2, end);
+}
+
+.hud-prompt__text {
+  color: var(--c-danger);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: calc(16 * var(--px));
+  line-height: calc(16 * var(--px));
+}
+
+/* ----------------------------------------------------------------- debug */
+.debug {
+  position: absolute;
+  top: calc(4 * var(--px));
+  right: calc(4 * var(--px));
+  z-index: 10;
+  width: calc(150 * var(--px));
+  max-height: calc(100% - 8 * var(--px));
+  overflow-y: auto;
+  padding: calc(4 * var(--px));
+  border: var(--px) solid var(--c-fill-warning);
+  background: rgb(7 9 13 / 0.95);
+  color: var(--c-chalk);
+  line-height: calc(9 * var(--px));
+  user-select: text;
+}
+
+.debug h2,
+.debug h3 {
+  font-size: inherit;
+  font-weight: 400;
+  color: var(--c-gold-bright);
+}
+
+.debug h3 {
+  margin-top: calc(4 * var(--px));
+}
+
+.debug__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.debug__grid {
+  display: grid;
+  margin-top: calc(3 * var(--px));
+}
+
+.debug__pair {
+  display: flex;
+  justify-content: space-between;
+  gap: calc(6 * var(--px));
+}
+
+.debug__pair dt {
+  color: var(--c-chalk-muted);
+}
+
+.debug__pre {
+  margin: calc(2 * var(--px)) 0 0;
+  font: inherit;
+  white-space: pre-wrap;
+  color: var(--c-chalk-muted);
+}
+
+.debug__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(3 * var(--px));
+  margin-top: calc(4 * var(--px));
+}
+
+.debug__hint {
+  margin-top: calc(3 * var(--px));
+  color: var(--c-chalk-muted);
+}
+
+/* ------------------------------------------------------------- animation */
+/* Animations step instead of gliding, like sprite animation. */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(calc(2 * var(--px)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

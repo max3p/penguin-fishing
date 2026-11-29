@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest'
+import { UPGRADES } from '../game/config/shop'
+import type { CaughtFish } from '../game/types'
+import { migrateSave, parsePlayer, SAVE_VERSION } from './persistence'
+import { createInitialPlayerState, devAddGold, purchaseUpgrade, tripCompleted } from './playerSlice'
+import { getPurchaseStatus, selectLoadout } from './selectors'
+import { createAppStore } from './store'
+import { dismissResults, startTrip } from './uiSlice'
+
+const fish = (species: CaughtFish['species'], weightKg: number, value: number): CaughtFish => ({
+  id: `${species}-${weightKg}`,
+  species,
+  weightKg,
+  value,
+})
+
+describe('tripCompleted', () => {
+  it('credits gold immediately and records the trip', () => {
+    const store = createAppStore()
+    store.dispatch(startTrip('shallow_waters'))
+    store.dispatch(
+      tripCompleted('shallow_waters', [fish('herring', 0.4, 4), fish('atlantic_cod', 3.2, 41)], 123),
+    )
+
+    const { player, ui } = store.getState()
+    expect(player.gold).toBe(45)
+    expect(player.lastTrip).toEqual({
+      areaId: 'shallow_waters',
+      fish: expect.any(Array) as unknown,
+      totalValue: 45,
+      totalWeightKg: 3.6,
+      endedAt: 123,
+    })
+    expect(player.stats).toMatchObject({ tripsCompleted: 1, fishCaught: 2, totalEarned: 45 })
+    expect(player.stats.bestCatchKg.atlantic_cod).toBe(3.2)
+    expect(ui.screen).toBe('results')
+    expect(ui.fishingAreaId).toBeNull()
+
+    // Dismissing the results never changes gold (it was already credited).
+    store.dispatch(dismissResults())
+    expect(store.getState().player.gold).toBe(45)
+    expect(store.getState().ui.screen).toBe('village')
+  })
+
+  it('returns straight to the village after an empty trip', () => {
+    const store = createAppStore()
+    store.dispatch(startTrip('shallow_waters'))
+    store.dispatch(tripCompleted('shallow_waters', []))
+    expect(store.getState().ui.screen).toBe('village')
+    expect(store.getState().player.gold).toBe(0)
+  })
+})
+
+describe('purchaseUpgrade', () => {
+  it('buys the next tier at the configured cost', () => {
+    const store = createAppStore()
+    store.dispatch(devAddGold(1000))
+    store.dispatch(purchaseUpgrade({ category: 'bucket' }))
+    const { player } = store.getState()
+    expect(player.upgrades.bucket).toBe(2)
+    expect(player.gold).toBe(1000 - UPGRADES.bucket[1].cost)
+    expect(selectLoadout(store.getState()).capacityKg).toBe(UPGRADES.bucket[1].value)
+  })
+
+  it('ignores purchases the player cannot afford', () => {
+    const store = createAppStore()
+    store.dispatch(purchaseUpgrade({ category: 'boat' }))
+    expect(store.getState().player.upgrades.boat).toBe(1)
+    expect(store.getState().player.gold).toBe(0)
+  })
+
+  it('never goes past the max level', () => {
+    const store = createAppStore()
+    store.dispatch(devAddGold(1_000_000))
+    for (let i = 0; i < 10; i++) store.dispatch(purchaseUpgrade({ category: 'hook' }))
+    expect(store.getState().player.upgrades.hook).toBe(5)
+  })
+
+  it('reports purchase status per tier', () => {
+    const store = createAppStore()
+    store.dispatch(devAddGold(60))
+    const s = store.getState()
+    expect(getPurchaseStatus(s, 'hook', 1)).toBe('owned')
+    expect(getPurchaseStatus(s, 'hook', 2)).toBe('available')
+    expect(getPurchaseStatus(s, 'hook', 3)).toBe('locked')
+    expect(getPurchaseStatus(s, 'boat', 2)).toBe('tooExpensive')
+  })
+})
+
+describe('persistence', () => {
+  it('round-trips a valid save', () => {
+    const player = { ...createInitialPlayerState(), gold: 250 }
+    expect(migrateSave({ version: SAVE_VERSION, player })).toEqual(player)
+  })
+
+  it('rejects unknown versions and malformed data', () => {
+    expect(migrateSave({ version: 99, player: createInitialPlayerState() })).toBeUndefined()
+    expect(migrateSave('nope')).toBeUndefined()
+    expect(parsePlayer({ gold: -5, upgrades: createInitialPlayerState().upgrades })).toBeUndefined()
+    expect(parsePlayer({ gold: 5, upgrades: { fishingRod: 9 } })).toBeUndefined()
+  })
+
+  it('drops unknown species from stats', () => {
+    const parsed = parsePlayer({
+      ...createInitialPlayerState(),
+      stats: { tripsCompleted: 1, fishCaught: 1, totalEarned: 1, bestCatchKg: { herring: 0.5, kraken: 900 } },
+    })
+    expect(parsed?.stats.bestCatchKg).toEqual({ herring: 0.5 })
+  })
+})
