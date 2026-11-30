@@ -13,14 +13,15 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-| Script           | What it does                    |
-| ---------------- | ------------------------------- |
-| `npm run dev`    | Dev server with HMR             |
-| `npm run build`  | Type-check and build to `dist/` |
-| `npm test`       | Unit tests (Vitest)             |
-| `npm run lint`   | ESLint (type-aware)             |
-| `npm run format` | Prettier                        |
-| `npm run check`  | Everything CI runs              |
+| Script                    | What it does                                                            |
+| ------------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`             | Dev server with HMR                                                     |
+| `npm run build`           | Type-check and build to `dist/`                                         |
+| `npm test`                | Unit tests (Vitest)                                                     |
+| `npm run lint`            | ESLint (type-aware)                                                     |
+| `npm run format`          | Prettier                                                                |
+| `npm run check`           | Everything CI runs                                                      |
+| `npm run art:placeholder` | Regenerate the placeholder menu art in `src/assets/ui/` (overwrites it) |
 
 ## Controls
 
@@ -60,8 +61,9 @@ src/
     sim/              Fixed-timestep simulation: world gen, hook, fish, collision
     bridge.ts         Typed event channel between Phaser and React
   phaser/             Rendering of the fishing world (scenes, views, input)
-  assets/             Sprites
+  assets/             Sprites (game) and ui/ (menu art — see docs/art-spec.md)
 ```
 
-See [docs/architecture.md](docs/architecture.md) for how the pieces fit together, and
+See [docs/architecture.md](docs/architecture.md) for how the pieces fit together (including how the pixel-art
+rendering works), [docs/art-spec.md](docs/art-spec.md) for the exact size of every piece of art, and
 [docs/plan.md](docs/plan.md) for the refactor plan this structure came from.

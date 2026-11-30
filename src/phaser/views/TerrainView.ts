@@ -2,14 +2,15 @@ import Phaser from 'phaser'
 import type { AreaPalette } from '../../game/config/areas'
 import { TUNING } from '../../game/config/tuning'
 import type { WorldModel } from '../../game/sim/types'
-import { VIEW_HEIGHT, WATER_LEVEL_Y, WORLD_WIDTH } from '../../game/units'
+import { ART_PX, VIEW_HEIGHT, WATER_LEVEL_Y, WORLD_WIDTH } from '../../game/units'
 import { Layer } from '../layers'
 
 /** Height of one terrain chunk, px. Each chunk is a single Graphics drawn once. */
 const CHUNK_PX = 600
 /** Chunks kept alive beyond the visible ones, in each direction. */
 const CHUNK_MARGIN = 1
-const OUTLINE_WIDTH = 2
+/** One art pixel. */
+const OUTLINE_WIDTH = ART_PX
 
 /**
  * Rock walls, drawn in vertical chunks. A chunk samples `world.wallsAt` once when it scrolls into range and

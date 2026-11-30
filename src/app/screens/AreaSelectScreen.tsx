@@ -12,9 +12,9 @@ function AreaCard({ option }: { option: AreaOption }) {
   const area = AREAS[option.id]
   const titleId = `area-${option.id}`
   return (
-    <li className={`area-card${option.unlocked ? '' : ' area-card--locked'}`} aria-labelledby={titleId}>
+    <li className={`area-card plank${option.unlocked ? '' : ' area-card--locked'}`} aria-labelledby={titleId}>
       <div className="area-card__text">
-        <h2 id={titleId} className="area-card__name">
+        <h2 id={titleId} className="area-card__name charcoal">
           {area.name}
         </h2>
         <p className="area-card__desc">{area.description}</p>

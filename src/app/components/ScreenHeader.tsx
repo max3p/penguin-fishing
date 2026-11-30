@@ -8,11 +8,11 @@ export function ScreenHeader({ title, id }: { title: string; id: string }) {
   const dispatch = useAppDispatch()
   return (
     <header className="screen-header">
-      <button type="button" className="btn btn--ghost" onClick={() => dispatch(navigate('village'))}>
+      <button type="button" className="btn" onClick={() => dispatch(navigate('village'))}>
         <IconBack />
         <span>Back</span>
       </button>
-      <h1 id={id} className="screen-title">
+      <h1 id={id} className="screen-title chalk">
         {title}
       </h1>
       <GoldBadge />

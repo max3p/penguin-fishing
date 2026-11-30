@@ -7,7 +7,7 @@ import { IconCoin } from './icons'
 export function GoldBadge() {
   const gold = useAppSelector(selectGold)
   return (
-    <p className="gold-badge" aria-label={`Gold: ${formatGold(gold)}`}>
+    <p className="gold-badge plank" aria-label={`Gold: ${formatGold(gold)}`}>
       <IconCoin />
       <span>{formatGold(gold)}</span>
     </p>

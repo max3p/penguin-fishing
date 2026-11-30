@@ -16,7 +16,7 @@ export function ResultsScreen() {
   return (
     <div className="screen screen--overlay">
       <section className="results panel" role="dialog" aria-modal="true" aria-labelledby="results-title">
-        <h1 id="results-title" className="results__title">
+        <h1 id="results-title" className="results__title charcoal">
           Trip complete
         </h1>
         {trip && <p className="results__area">{AREAS[trip.areaId].name}</p>}

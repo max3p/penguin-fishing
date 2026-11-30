@@ -2,6 +2,7 @@ import Phaser from 'phaser'
 import type { HookPhase } from '../../game/bridge'
 import type { Point } from '../assets'
 import { Layer } from '../layers'
+import { ART_PX } from '../../game/units'
 
 /** Sag as a fraction of the line length, per phase, when the hook is still. */
 const SLACK: Readonly<Record<HookPhase, number>> = { ready: 0, casting: 0.2, falling: 0.1, reeling: 0 }
@@ -9,8 +10,8 @@ const SLACK: Readonly<Record<HookPhase, number>> = { ready: 0, casting: 0.2, fal
 const LINE = {
   color: 0xf4f4f4,
   alpha: 0.85,
-  // 2 px matches the 2x pixel-art scale; a 1 px near-vertical line stair-steps visibly.
-  widthPx: 2,
+  /** World px: exactly one art pixel. */
+  widthPx: ART_PX,
   segments: 20,
   /** Hook speed (px/s) at which the slack is halved — a fast hook pulls the line straight. */
   halfSlackSpeedPx: 350,

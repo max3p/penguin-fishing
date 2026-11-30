@@ -15,8 +15,8 @@ FishingController ──▶ Phaser (src/phaser) ──reads──▶ Simulation 
   (`FishingSession`), derived stats (`loadout.ts`) and all configuration.
 - **`src/phaser`** only _draws_ the fishing world and turns input into sim calls. `FishingScene` steps the sim at a
   fixed 60 Hz (`FixedStepper`) and views interpolate between steps, so the game plays identically at any refresh rate.
-- **`src/app`** is all UI: village, area select, shop, results, HUD, toasts and the dev debug panel. The stage is a
-  4:3 box sized to the viewport; the canvas and every UI layer live inside it and scale with container-query units.
+- **`src/app`** is all UI: village, area select, shop, results, HUD, toasts and the dev debug panel. The canvas and
+  every UI layer live inside one stage that shares the game's pixel grid (see _Pixel-art rendering_ below).
 - **`src/state`** holds durable player state (gold, upgrade levels, stats, last trip) and UI routing (`screen`).
   Shop and trip rules are enforced in reducers (costs are looked up, never passed in).
 
@@ -38,6 +38,29 @@ FishingController ──▶ Phaser (src/phaser) ──reads──▶ Simulation 
 - Every feel/balance number is in `src/game/config/tuning.ts`.
 - Species, areas (palette, terrain, spawn table, depth floor, unlock level) and shop tiers (numeric stat per tier) are
   typed data in `src/game/config/`; IDs are derived types (`SpeciesId`, `AreaId`) so typos fail to compile.
+
+## Pixel-art rendering
+
+Everything on screen — the game **and** the menus — is drawn on one grid of **400 x 300 art pixels**
+(`ART_WIDTH` x `ART_HEIGHT` in `src/game/units.ts`), then scaled up by a whole number with nearest-neighbour
+filtering, so no element can end up higher- or lower-res than another.
+
+- **Stage** (`src/app/pixelStage.ts`): picks the largest whole number of _device_ pixels per art pixel that fits the
+  window, positions the stage on whole device pixels, and exposes one art pixel as the CSS variable `--px`. Windows
+  smaller than 400 x 300 fall back to a fractional fit.
+- **Phaser** renders into a canvas that is literally 400 x 300 (`pixelArt: true`, `roundPixels: true`). The
+  simulation keeps its 800 x 600 world-px units; the camera zooms out by `1 / ART_PX` and is forced to round every
+  sprite to whole canvas pixels (Phaser normally skips that at non-integer zoom — see `FishingCamera.ts`). The scroll
+  is snapped to whole art pixels.
+- **Sprites are never scaled to arbitrary sizes.** One texture pixel = one art pixel = `ART_PX` world px, so every
+  sprite is drawn at scale `ART_PX`. Fish come in one texture per body length (the cod sheet is shrunk with an area
+  filter at boot, `src/phaser/pixelArt.ts`); hooks swap to a bigger drawing instead of scaling; the deep-water glow is
+  dithered. Lines and outlines are one art pixel wide. A hooked fish wriggles by flipping, not rotating.
+- **Menus** are React DOM sized only in multiples of `var(--px)` (see the header of `src/app/styles.css`). Fonts:
+  Tiny5 (body, exact pixel grid at 8 / 16 art px) and Pixelify Sans (display titles). Wood, frames, charcoal
+  scribbles and the village backdrop are PNGs in `src/assets/ui/`, drawn at 1 px per art px and upscaled with
+  `image-rendering: pixelated`. The current ones are generated placeholders (`npm run art:placeholder`); the sizes
+  and slice rules for replacing them are in [art-spec.md](art-spec.md).
 
 ## Determinism
 

@@ -49,7 +49,7 @@ export function FishingToasts() {
   return (
     <ol className="toast-stack" role="status" aria-live="polite">
       {toasts.map((t) => (
-        <li key={t.id} className={`toast${t.swatch ? '' : ' toast--notice'}`}>
+        <li key={t.id} className={`toast plank${t.swatch ? '' : ' toast--notice'}`}>
           {t.swatch && <span className="swatch" style={{ backgroundColor: t.swatch }} />}
           <span>{t.text}</span>
           {t.count > 1 && <span className="toast__count">×{t.count}</span>}

@@ -5,7 +5,6 @@ import { navigate } from '../../state/uiSlice'
 import { GoldBadge } from '../components/GoldBadge'
 import { IconBag, IconBoat, IconMuseum, IconWrench } from '../components/icons'
 import { formatGold, formatInt } from '../format'
-import { VillageScenery } from './VillageScenery'
 
 interface MenuItemProps {
   icon: ReactNode
@@ -22,7 +21,7 @@ function MenuItem({ icon, label, hint, onClick, primary, autoFocus }: MenuItemPr
     <li>
       <button
         type="button"
-        className={`menu-item${primary ? ' menu-item--primary' : ''}`}
+        className={`menu-item plank${primary ? ' menu-item--primary' : ''}`}
         onClick={onClick}
         disabled={disabled}
         autoFocus={autoFocus}
@@ -64,10 +63,9 @@ export function VillageScreen() {
   const dispatch = useAppDispatch()
   return (
     <section className="screen screen--village" aria-labelledby="village-title">
-      <VillageScenery />
       <header className="village__header">
-        <div>
-          <h1 id="village-title" className="village__title">
+        <div className="panel village__sign">
+          <h1 id="village-title" className="village__title charcoal">
             Frostbite Bay
           </h1>
           <p className="village__tagline">A small fishing village at the edge of the ice.</p>

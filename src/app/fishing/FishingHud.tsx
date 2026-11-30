@@ -38,7 +38,7 @@ function ReturnButton({ prominent = false }: { prominent?: boolean }) {
 
 function DepthPanel({ hud }: { hud: HudSnapshot }) {
   return (
-    <div className="hud-panel">
+    <div className="hud-panel plank">
       <p className="hud-panel__label">{AREAS[hud.areaId].name}</p>
       <p className="hud-panel__value">
         {formatInt(hud.depthM)} / {formatDepth(hud.maxDepthM)}
@@ -52,7 +52,7 @@ function BucketPanel({ hud }: { hud: HudSnapshot }) {
   const fill = Number.isFinite(hud.capacityKg) && hud.capacityKg > 0 ? hud.bucketKg / hud.capacityKg : 0
   const tone: MeterTone = hud.bucketFull ? 'danger' : fill >= 0.8 ? 'warning' : 'ice'
   return (
-    <div className="hud-panel">
+    <div className="hud-panel plank">
       <p className="hud-panel__label">Bucket</p>
       <p className="hud-panel__value">
         {formatKgValue(hud.bucketKg)} / {formatKg(hud.capacityKg)}
@@ -84,12 +84,12 @@ export function FishingHud() {
         <FishingToasts />
         {hud &&
           (hud.bucketFull ? (
-            <div className="hud-prompt" role="alert">
+            <div className="hud-prompt plank" role="alert">
               <p className="hud-prompt__text">Bucket full — head back to sell</p>
               <ReturnButton prominent />
             </div>
           ) : (
-            <p className="hud-instruction">{PHASE_INSTRUCTIONS[hud.phase]}</p>
+            <p className="hud-instruction plank">{PHASE_INSTRUCTIONS[hud.phase]}</p>
           ))}
       </div>
     </div>

@@ -1,13 +1,15 @@
 import Phaser from 'phaser'
 import { gameEvents, type GameHandle, type StartFishingParams } from '../game/bridge'
-import { VIEW_HEIGHT, VIEW_WIDTH } from '../game/units'
+import { ART_HEIGHT, ART_WIDTH } from '../game/units'
 import { BOOT_COMPLETE_EVENT, SCENE_KEYS } from './sceneKeys'
 import { BootScene } from './scenes/BootScene'
 import { FishingScene } from './scenes/FishingScene'
 
 /**
- * Create the Phaser game inside `parent` (which React sizes to the 4:3 play area).
- * Phaser uses Scale.FIT, so the canvas always fills `parent` exactly.
+ * Create the Phaser game inside `parent` (which React sizes to a whole-number multiple of the art resolution).
+ * The canvas is only ART_WIDTH x ART_HEIGHT pixels; Scale.FIT stretches it over `parent` and `pixelArt`
+ * makes the browser upscale it with nearest-neighbour filtering, so every sprite, line and polygon ends up
+ * on the same chunky pixel grid.
  */
 export function createGame(parent: HTMLElement): GameHandle {
   let booted = false
@@ -18,11 +20,13 @@ export function createGame(parent: HTMLElement): GameHandle {
   const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent,
-    width: VIEW_WIDTH,
-    height: VIEW_HEIGHT,
+    width: ART_WIDTH,
+    height: ART_HEIGHT,
     backgroundColor: '#000000',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
+    // Nearest-neighbour textures, no antialiasing, and texture-based objects drawn at whole pixels.
     pixelArt: true,
+    roundPixels: true,
     banner: false,
     scene: [BootScene, FishingScene],
   })

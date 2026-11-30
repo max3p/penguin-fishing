@@ -1,13 +1,14 @@
 import Phaser from 'phaser'
 import type { AreaPalette } from '../../game/config/areas'
-import { VIEW_HEIGHT, WATER_LEVEL_Y, WORLD_WIDTH } from '../../game/units'
+import { ART_PX, VIEW_HEIGHT, WATER_LEVEL_Y, WORLD_WIDTH } from '../../game/units'
 import { Layer } from '../layers'
 import { mixColor } from '../util'
 import { WAVE_MAX_AMPLITUDE_PX, surfaceYAt } from '../waves'
 
 /** Horizontal resolution of the surface wave polyline, px. */
 const SURFACE_SAMPLE_PX = 8
-const SURFACE_LINE_WIDTH = 2
+/** One art pixel. */
+const SURFACE_LINE_WIDTH = ART_PX
 /** How much the surface highlight is blended toward white. */
 const SURFACE_HIGHLIGHT = 0.45
 

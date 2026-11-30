@@ -1,10 +1,13 @@
 import Phaser from 'phaser'
-import { HOOK_ART, TEXTURES, type Point } from '../assets'
+import { ART_PX } from '../../game/units'
+import { HOOK_ART, hookGlowTextureKey, hookTextureKey, hookVariantIndex, type Point } from '../assets'
 import { Layer } from '../layers'
+import { ditheredGlow } from '../pixelArt'
+import { writePixels } from '../textures'
 
 /**
- * The hook sprite (generated pixel art, scaled so its width matches the hook's hitbox size) plus a soft
- * additive glow that grows with the fog so the hook stays easy to find in deep water.
+ * The hook sprite (generated pixel art at one texture px per art px; bigger upgrades switch to a bigger
+ * drawing) plus a dithered glow that grows with the fog so the hook stays easy to find in deep water.
  */
 export class HookView {
   private readonly sprite: Phaser.GameObjects.Image
@@ -12,16 +15,16 @@ export class HookView {
   private readonly eyeOffset: Point
 
   constructor(scene: Phaser.Scene, sizePx: number) {
-    const scale = sizePx / HOOK_ART.width
+    const index = hookVariantIndex(sizePx)
+    const variant = HOOK_ART.variants[index]
     this.eyeOffset = {
-      x: (HOOK_ART.eye.x - HOOK_ART.width / 2) * scale,
-      y: (HOOK_ART.eye.y - HOOK_ART.height / 2) * scale,
+      x: (variant.eye.x - variant.width / 2) * ART_PX,
+      y: (variant.eye.y - variant.height / 2) * ART_PX,
     }
-    this.sprite = scene.add.image(0, 0, TEXTURES.hook).setScale(scale).setDepth(Layer.Hook)
-    const glowSize = sizePx * HOOK_ART.glowSizePerHookPx
+    this.sprite = scene.add.image(0, 0, hookTextureKey(index)).setScale(ART_PX).setDepth(Layer.Hook)
     this.glow = scene.add
-      .image(0, 0, TEXTURES.hookGlow)
-      .setDisplaySize(glowSize, glowSize)
+      .image(0, 0, glowTexture(scene, sizePx))
+      .setScale(ART_PX)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(Layer.HookGlow)
       .setAlpha(0)
@@ -54,4 +57,16 @@ export class HookView {
     this.sprite.destroy()
     this.glow.destroy()
   }
+}
+
+/** The glow texture for a hook of `sizePx`, generated (and cached in the texture manager) on first use. */
+function glowTexture(scene: Phaser.Scene, sizePx: number): string {
+  // Even diameter, so the disc centre lands on a pixel corner and stays symmetric.
+  const diameter = 2 * Math.max(2, Math.round((sizePx * HOOK_ART.glowSizePerHookPx) / ART_PX / 2))
+  const key = hookGlowTextureKey(diameter)
+  if (!scene.textures.exists(key)) {
+    const texture = scene.textures.createCanvas(key, diameter, diameter)
+    if (texture) writePixels(texture, ditheredGlow(diameter))
+  }
+  return key
 }

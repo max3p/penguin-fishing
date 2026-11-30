@@ -57,7 +57,7 @@ function CategoryTabs({ active }: { active: UpgradeCategory }) {
             aria-selected={selected}
             aria-controls="shop-panel"
             tabIndex={selected ? 0 : -1}
-            className="tab"
+            className="tab plank"
             onClick={() => dispatch(setShopCategory(category))}
           >
             <span className="tab__label">{CATEGORY_INFO[category].label}</span>
@@ -119,7 +119,7 @@ function TierStatus({ category, tier, level, onBuy }: TierRowProps) {
 function TierRow(props: TierRowProps) {
   const { category, tier, level } = props
   return (
-    <li className="tier">
+    <li className="tier plank">
       <span className="tier__level" aria-label={`Level ${level}`}>
         {level}
       </span>
@@ -178,7 +178,7 @@ export function ShopScreen() {
       </div>
       <div className="shop-footer" role="status" aria-live="polite">
         {toast && (
-          <p key={toast.id} className="toast toast--success">
+          <p key={toast.id} className="toast plank toast--success">
             <IconCheck />
             <span>{toast.text}</span>
           </p>

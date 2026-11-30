@@ -6,7 +6,8 @@ export const INPUT = {
   keyboardSteerPx: 200,
   /** A touch shorter / smaller than this counts as a tap (cast or reel) rather than a steering drag. */
   tapMaxMs: 250,
-  tapMaxMovePx: 12,
+  /** Measured in canvas (art) pixels, where Phaser reports pointer positions. */
+  tapMaxMovePx: 6,
 } as const
 
 const KeyCodes = Phaser.Input.Keyboard.KeyCodes

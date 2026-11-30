@@ -599,3 +599,30 @@ build succeeds, with Phaser split into its own chunk.
 - Major-version upgrades. Phaser 4, Vite 8, ESLint 10 and TypeScript 7 are available; only in-range minor bumps were applied.
 - Portrait phones get a very small UI. A "rotate your device" hint or a portrait layout would help.
 - Abyssal Trench and Narrow Canyon walls are slightly steeper than the others. A longer `wavelengthM` in `areas.ts` would smooth them if wanted.
+
+## 18. Pixel-art pass (branch `feat/pixel-art`, 2026-11-29)
+
+Goal: one consistent low-res pixel look for the game **and** the menus, with the menus looking like a penguin
+scribbled them in charcoal on wooden planks. How it works is in [architecture.md](architecture.md) (_Pixel-art
+rendering_) and the art to draw is in [art-spec.md](art-spec.md).
+
+Done:
+
+- One 400 × 300 art-pixel grid for everything, upscaled by a whole number of device pixels (`pixelStage.ts`).
+- Phaser renders into a 400 × 300 canvas; camera zoom 1/2 with forced sprite rounding and pixel-snapped scroll.
+  The simulation, its units and its tests are unchanged.
+- Fish: one pixel-exact texture per body length, shrunk from the cod sheet at boot with an area filter, a hard alpha
+  edge and a 1 px outline (no more shrinking with nearest-neighbour). The hooked fish wriggles by flipping, not
+  rotating.
+- Hook: fixed-size pixel drawings (a larger one for the top hook tiers) and a dithered glow. Line, terrain outline
+  and wave line are 1 art px.
+- Menus: rebuilt in `--px` units with pixel fonts (Tiny5 / Pixelify Sans), plank panels in nailed frames, a plank wall,
+  "boiling" charcoal scribbles on hover / focus / primary actions, charcoal-textured titles, pixel icons and a pixel
+  village backdrop.
+- Placeholder art generator (`npm run art:placeholder`), with tests for the pixel helpers and the stage maths.
+
+Still to do (art):
+
+- Per-species fish sprites in fixed size classes (art-spec.md lists the lengths).
+- Hand-drawn replacements for the generated placeholders in `src/assets/ui/`.
+- Optionally a custom scribbled pixel font. Pixelify Sans isn't grid-aligned, so it is only used at ≥ 16 px.

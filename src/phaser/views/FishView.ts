@@ -1,15 +1,18 @@
 import Phaser from 'phaser'
 import { SPECIES } from '../../game/config/species'
 import type { FishState } from '../../game/sim/types'
-import { ANIMS, FISH_SHEET, TEXTURES, fishScaleForLength } from '../assets'
+import { ART_PX } from '../../game/units'
+import { FISH_SHEET, fishAnimKey, fishArtLength, fishTextureKey } from '../assets'
 import { Layer } from '../layers'
 import { lerp } from '../util'
 
 /** A hooked fish hangs head-up from the hook (the art faces left, so +90° points the mouth up). */
 const HANGING_ROTATION = Math.PI / 2
-/** Wriggle of the hooked fish: amplitude (rad) and speed (rad/s). */
-const WRIGGLE_RAD = 0.22
-const WRIGGLE_SPEED = 14
+/**
+ * The hooked fish wriggles by flipping sides this many times a second. (Rotating pixel art by anything
+ * other than a right angle smears its pixels, so the wriggle is a flip, not a sway.)
+ */
+const WRIGGLE_FLIPS_PER_S = 7
 /** Mouth sits this fraction of the body length above the sprite centre. */
 const MOUTH_FROM_CENTRE = 0.5
 
@@ -47,6 +50,7 @@ export class FishView {
       this.seen.add(f.id)
       sprite.setPosition(lerp(f.prevX, f.x, alpha), lerp(f.prevY, f.y, alpha))
       sprite.setFlipX(f.dir === 1)
+      sprite.setFlipY(false)
       sprite.setRotation(0)
       setDepthIfChanged(sprite, Layer.Fish)
     }
@@ -56,7 +60,8 @@ export class FishView {
       const sprite = this.spriteFor(f)
       this.seen.add(f.id)
       sprite.setFlipX(false)
-      sprite.setRotation(HANGING_ROTATION + Math.sin(timeS * WRIGGLE_SPEED) * WRIGGLE_RAD)
+      sprite.setFlipY(Math.floor(timeS * WRIGGLE_FLIPS_PER_S) % 2 === 1)
+      sprite.setRotation(HANGING_ROTATION)
       sprite.setPosition(hooked.x, hooked.y + f.lengthPx * MOUTH_FROM_CENTRE)
       setDepthIfChanged(sprite, Layer.HookedFish)
     }
@@ -81,13 +86,16 @@ export class FishView {
     const existing = this.active.get(f.id)
     if (existing) return existing
 
-    const sprite = this.free.pop() ?? this.scene.add.sprite(0, 0, TEXTURES.fish, 0).setDepth(Layer.Fish)
+    const length = fishArtLength(f.lengthPx)
+    const sprite =
+      this.free.pop() ?? this.scene.add.sprite(0, 0, fishTextureKey(length), 0).setDepth(Layer.Fish)
+    // One texture px = one art px: the texture already has the fish's size baked in.
     sprite
       .setVisible(true)
       .setActive(true)
-      .setScale(fishScaleForLength(f.lengthPx))
+      .setScale(ART_PX)
       .setTint(SPECIES[f.species].color)
-      .play({ key: ANIMS.fishSwim, startFrame: Math.floor(Math.random() * FISH_SHEET.frameCount) })
+      .play({ key: fishAnimKey(length), startFrame: Math.floor(Math.random() * FISH_SHEET.frameCount) })
     this.active.set(f.id, sprite)
     return sprite
   }
