@@ -37,6 +37,8 @@ export const TUNING = {
      * depth is scaled up to the loadout's cast range.
      */
     castRangePx: 200,
+    /** Casts land at most this far down the trip's depth limit (0..1), so there is always room to fish. */
+    maxCastFraction: 0.8,
     /** Minimum cast target depth below the surface, px. */
     minCastDepthPx: 50,
     /** Hook never rises above this depth while falling, px below surface. */

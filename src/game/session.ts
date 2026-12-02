@@ -2,15 +2,13 @@ import type { AreaId } from './config/areas'
 import type { MaterialCounts, MaterialId } from './config/materials'
 import { getSpecies } from './config/species'
 import { TUNING } from './config/tuning'
+import { MIN_FISH_WEIGHT_KG } from './sim/fish'
 import type { FishState } from './sim/types'
 import type { CaughtFish } from './types'
 
 export type CatchVerdict = 'ok' | 'tooBig' | 'noRoom'
 
-/** The lightest fish the game can produce, kg (see rollFishStats). */
-export const MIN_FISH_WEIGHT_KG = 0.05
-
-/** Per-trip state: what is in the bucket. Totals are derived, never stored. */
+/** Per-trip state: the bucket, the loot and the line. Totals are derived, never stored. */
 export class FishingSession {
   private readonly caught: CaughtFish[] = []
   private nextIndex = 0

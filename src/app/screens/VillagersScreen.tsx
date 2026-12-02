@@ -1,5 +1,4 @@
 import { COSMETICS } from '../../game/config/cosmetics'
-import { MATERIAL_IDS, MATERIALS } from '../../game/config/materials'
 import { getQuest, type QuestReward } from '../../game/config/quests'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { claimQuest } from '../../state/playerSlice'
@@ -7,13 +6,16 @@ import { selectQuests } from '../../state/selectors'
 import { IconCheck } from '../components/icons'
 import { ScreenHeader } from '../components/ScreenHeader'
 import { formatGold } from '../format'
+import { formatMaterials } from '../gameText'
 
 const describeReward = ({ gold, materials = {}, cosmetic }: QuestReward): string =>
   [
     ...(gold ? [formatGold(gold)] : []),
-    ...MATERIAL_IDS.filter((id) => materials[id]).map((id) => `${MATERIALS[id].name} ×${materials[id]}`),
+    formatMaterials(materials),
     ...(cosmetic ? [COSMETICS[cosmetic].name] : []),
-  ].join(', ')
+  ]
+    .filter(Boolean)
+    .join(', ')
 
 export function VillagersScreen() {
   const dispatch = useAppDispatch()

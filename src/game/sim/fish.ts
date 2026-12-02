@@ -2,19 +2,17 @@ import type { AreaDef } from '../config/areas'
 import { getSpecies, type SpeciesId } from '../config/species'
 import { TUNING } from '../config/tuning'
 import { toMeters, toPx, WATER_LEVEL_Y } from '../units'
+import { activeChunks, chunkOfId, ID_STRIDE, rollChunkCount } from './chunks'
 import { bites } from './collision'
 import { hashSeed, mulberry32, pickWeighted, randRange, type Rng } from './rng'
-import type { CreateFishPopulation, FishHookInfo, FishModel, FishState, FishView, WorldModel } from './types'
-
-/** Fish ids are `chunk * FISH_ID_STRIDE + index`. */
-export const FISH_ID_STRIDE = 1000
+import type { CreateFishPopulation, FishHookInfo, FishModel, FishState, ViewRange, WorldModel } from './types'
 
 /** Hitbox as a fraction of body length (the sprite's visible body is ~119x45 px of a 128 px frame). */
 const HITBOX_W_PER_LENGTH = 0.9
 const HITBOX_H_PER_LENGTH = 0.38
 
-/** Chunk index that a fish id belongs to. */
-export const chunkOfFishId = (id: number): number => Math.floor(id / FISH_ID_STRIDE)
+/** The lightest fish the game can produce, kg. */
+export const MIN_FISH_WEIGHT_KG = 0.05
 
 export interface FishStats {
   lengthPx: number
@@ -36,7 +34,7 @@ export function rollFishStats(speciesId: SpeciesId, rng: Rng): FishStats {
   const lengthPx = randRange(rng, sp.minLengthPx, sp.maxLengthPx)
   const rel = lengthPx / sp.maxLengthPx
   const rawWeight = sp.maxWeightKg * rel ** 3 * (1 + randRange(rng, -weightVariation, weightVariation))
-  const weightKg = Math.max(0.05, Math.round(rawWeight * 100) / 100)
+  const weightKg = Math.max(MIN_FISH_WEIGHT_KG, Math.round(rawWeight * 100) / 100)
   const value = Math.max(
     1,
     Math.round(sp.valuePerKg * weightKg * (1 + randRange(rng, -valueVariation, valueVariation))),
@@ -53,10 +51,6 @@ export function rollFishStats(speciesId: SpeciesId, rng: Rng): FishStats {
     bobPhase,
   }
 }
-
-/** Expected number of fish per chunk for an area. */
-export const expectedFishPerChunk = (area: AreaDef): number =>
-  (area.fish.densityPer100m * TUNING.fish.chunkPx) / toPx(100)
 
 class FishPopulation implements FishModel {
   private readonly area: AreaDef
@@ -77,7 +71,7 @@ class FishPopulation implements FishModel {
     return this.live
   }
 
-  update(dt: number, world: WorldModel, view: FishView, hook: FishHookInfo | null): void {
+  update(dt: number, world: WorldModel, view: ViewRange, hook: FishHookInfo | null): void {
     this.simTime += dt
     this.updateChunks(world, view)
     for (const f of this.live.values()) this.moveFish(f, dt, world, hook)
@@ -89,7 +83,7 @@ class FishPopulation implements FishModel {
     if (!f) return undefined
     this.live.delete(id)
     this.baseY.delete(id)
-    const ids = this.chunkFish.get(chunkOfFishId(id))
+    const ids = this.chunkFish.get(chunkOfId(id))
     if (ids) {
       const i = ids.indexOf(id)
       if (i >= 0) ids.splice(i, 1)
@@ -106,16 +100,8 @@ class FishPopulation implements FishModel {
 
   // -------------------------------------------------------------------------
 
-  private updateChunks(world: WorldModel, view: FishView): void {
-    const { chunkPx, activeMarginPx } = TUNING.fish
-    const top = Math.max(0, view.top - activeMarginPx - WATER_LEVEL_Y)
-    const bottom = Math.min(view.bottom + activeMarginPx - WATER_LEVEL_Y, world.depthLimitPx)
-    const wanted = new Set<number>()
-    if (bottom > top) {
-      const kMin = Math.floor(top / chunkPx)
-      const kMax = Math.ceil(bottom / chunkPx) - 1
-      for (let k = kMin; k <= kMax; k++) wanted.add(k)
-    }
+  private updateChunks(world: WorldModel, view: ViewRange): void {
+    const wanted = new Set(activeChunks(view, world.depthLimitPx))
     for (const k of [...this.chunkFish.keys()]) {
       if (!wanted.has(k)) this.cullChunk(k)
     }
@@ -135,20 +121,19 @@ class FishPopulation implements FishModel {
   private spawnChunk(k: number, world: WorldModel): void {
     const { chunkPx, minSpawnDepthM, bobAmplitudePx, wallPaddingPx } = TUNING.fish
     const rng = mulberry32(hashSeed(this.seed, k))
-    const expected = expectedFishPerChunk(this.area)
-    const whole = Math.floor(expected)
-    const count = whole + (rng() < expected - whole ? 1 : 0)
-    const lo = Math.max(k * chunkPx, toPx(minSpawnDepthM))
+    const count = rollChunkCount(this.area.fish.densityPer100m, rng)
+    const lo = toPx(minSpawnDepthM)
     // Keep the bob inside the limit too.
-    const hi = Math.min((k + 1) * chunkPx, world.depthLimitPx - bobAmplitudePx - 1)
+    const hi = world.depthLimitPx - bobAmplitudePx - 1
     const ids: number[] = []
     this.chunkFish.set(k, ids)
-    if (!(hi > lo)) return
 
     for (let i = 0; i < count; i++) {
       // Consume the rng identically whether or not this fish was caught, so the rest of the chunk
       // respawns the same.
-      const depth = randRange(rng, lo, hi)
+      // Depth is rolled over the whole chunk and out-of-range fish dropped, so a chunk cut short by the surface
+      // or the floor holds proportionally fewer fish instead of cramming them all in.
+      const depth = randRange(rng, k * chunkPx, (k + 1) * chunkPx)
       const depthM = toMeters(depth)
       const rule = pickWeighted(
         rng,
@@ -159,8 +144,8 @@ class FishPopulation implements FishModel {
       const stats = rollFishStats(rule.species, rng)
       const xRoll = rng()
       const dir: 1 | -1 = rng() < 0.5 ? -1 : 1
-      const id = k * FISH_ID_STRIDE + i
-      if (this.removed.has(id)) continue
+      const id = k * ID_STRIDE + i
+      if (depth < lo || depth > hi || this.removed.has(id)) continue
 
       const baseY = WATER_LEVEL_Y + depth
       const y = baseY + this.bobOffset(stats.speedPx, stats.bobPhase)

@@ -1,21 +1,6 @@
 import { gameEvents, type HudSnapshot } from '../../game/bridge'
 
-const FIELDS = [
-  'areaId',
-  'subZone',
-  'depthM',
-  'maxDepthM',
-  'bucketKg',
-  'capacityKg',
-  'fishCount',
-  'bucketValue',
-  'phase',
-  'bucketFull',
-  'lineHp',
-  'lineStrength',
-  'hookedCount',
-  'hookCapacity',
-] as const satisfies readonly (keyof HudSnapshot)[]
+const keysOf = (hud: HudSnapshot) => Object.keys(hud) as (keyof HudSnapshot)[]
 
 /** Emits a `hud` event only when some field of the snapshot actually changed. */
 export class HudReporter {
@@ -23,7 +8,7 @@ export class HudReporter {
 
   report(next: HudSnapshot): void {
     const last = this.last
-    if (last && FIELDS.every((key) => last[key] === next[key])) return
+    if (last && keysOf(next).every((key) => last[key] === next[key])) return
     this.last = next
     gameEvents.emit('hud', next)
   }

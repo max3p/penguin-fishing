@@ -23,10 +23,10 @@ const ice = (): string[] => {
   return [
     ...top,
     ...middle,
-    '.kiiiiiiiiiiiiibbbbbbbbk.',
-    '..kkiiiiiiibbbbbbbbbbkk..',
-    '....kkkbbbbbbbbbbbkkk....',
-    '.......kkkkkkkkkkk.......',
+    '.kiiiiiiiiiiiiiibbbbbbbbk.',
+    '..kkiiiiiiiibbbbbbbbbbkk..',
+    '....kkkbbbbbbbbbbbbkkk....',
+    '.......kkkkkkkkkkkk.......',
   ]
 }
 
@@ -52,16 +52,16 @@ export const ENCOUNTER_ART: Readonly<Record<SpriteKind, readonly string[]>> = {
   ice: ice(),
   chest: [
     '..kkkkkkkkkkk..',
-    '.kooooooooooook',
+    '.koooooooooook.',
     'koooooooooooook',
-    'kooooookkoooook',
-    'kgggggkggkggggk',
-    'kkkkkkkggkkkkkk',
-    'kddddddkkdddddk',
-    'kddddddddddddk.',
-    'kddddddddddddk.',
-    'kggggggggggggk.',
-    'kddddddddddddk.',
-    '.kkkkkkkkkkkk..',
+    'koooookkkoooook',
+    'kggggkgggkggggk',
+    'kkkkkkgggkkkkkk',
+    'kddddkkkkkddddk',
+    'kdddddddddddddk',
+    'kdddddddddddddk',
+    'kgggggggggggggk',
+    'kdddddddddddddk',
+    '.kkkkkkkkkkkkk.',
   ],
 }

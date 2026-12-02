@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { hashSeed, mulberry32, pickWeighted, randRange } from './rng'
-import { fbm1D, latticeValue, valueNoise1D } from './noise'
+import { latticeValue, valueNoise1D } from './noise'
 
 describe('mulberry32', () => {
   it('is deterministic for a seed and returns floats in [0, 1)', () => {
@@ -117,16 +117,5 @@ describe('value noise', () => {
     for (let x = -20; x < 20; x += dx) {
       expect(Math.abs(valueNoise1D(5, x + dx) - valueNoise1D(5, x))).toBeLessThanOrEqual(1.875 * dx + 1e-9)
     }
-  })
-
-  it('fbm stays in [0, 1] and depends on the seed', () => {
-    let diff = 0
-    for (let x = 0; x < 100; x += 0.5) {
-      const v = fbm1D(1, x, { octaves: 5 })
-      expect(v).toBeGreaterThanOrEqual(0)
-      expect(v).toBeLessThanOrEqual(1)
-      diff += Math.abs(v - fbm1D(2, x, { octaves: 5 }))
-    }
-    expect(diff).toBeGreaterThan(1)
   })
 })

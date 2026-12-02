@@ -15,6 +15,7 @@ export function DebugPanel() {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code !== 'Backquote' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+      if (event.target instanceof HTMLInputElement) return // typing a name
       event.preventDefault()
       setOpen((v) => !v)
     }

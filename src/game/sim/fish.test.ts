@@ -4,7 +4,8 @@ import { SPECIES, SPECIES_IDS } from '../config/species'
 import { TUNING } from '../config/tuning'
 import { toMeters, toPx, WATER_LEVEL_Y } from '../units'
 import { findCatch } from './collision'
-import { chunkOfFishId, createFishPopulation, expectedFishPerChunk, rollFishStats } from './fish'
+import { createFishPopulation, rollFishStats } from './fish'
+import { chunkOfId, expectedPerChunk } from './chunks'
 import { mulberry32 } from './rng'
 import type { FishModel, FishState, WorldModel } from './types'
 import { createWorld } from './world'
@@ -83,10 +84,39 @@ describe('fish population: spawning', () => {
       const pop = createFishPopulation(area, seed)
       // Chunk 1 (600..1200 px) is fully inside the spawnable range.
       pop.update(0, world, viewAt(900 - VIEW_H / 2), null)
-      total += [...pop.fish.values()].filter((f) => chunkOfFishId(f.id) === 1).length
+      total += [...pop.fish.values()].filter((f) => chunkOfId(f.id) === 1).length
       chunks++
     }
-    expect(total / chunks).toBeCloseTo(expectedFishPerChunk(area), 0)
+    expect(total / chunks).toBeCloseTo(expectedPerChunk(area.fish.densityPer100m), 0)
+  })
+
+  it.each(Object.values(AREAS).map((a): [string, AreaDef] => [a.name, a]))(
+    '%s: the chunk cut short by the floor is not overcrowded',
+    (_name, area) => {
+      const world = createWorld(area, area.depthLimitM)
+      const { chunkPx } = TUNING.fish
+      const last = Math.ceil(world.depthLimitPx / chunkPx) - 1
+      let total = 0
+      for (let seed = 0; seed < 300; seed++) {
+        const pop = createFishPopulation(area, seed)
+        pop.update(0, world, viewAt(world.depthLimitPx - 300), null)
+        total += [...pop.fish.keys()].filter((id) => chunkOfId(id) === last).length
+      }
+      const fraction = (world.depthLimitPx - last * chunkPx) / chunkPx
+      expect(total / 300).toBeLessThan(expectedPerChunk(area.fish.densityPer100m) * fraction * 1.2)
+    },
+  )
+
+  it('a chunk cut short by the line is not overcrowded either', () => {
+    const area = AREAS.moonlit_abyss
+    const world = createWorld(area, 125) // 5 m into chunk 2
+    let total = 0
+    for (let seed = 0; seed < 300; seed++) {
+      const pop = createFishPopulation(area, seed)
+      pop.update(0, world, viewAt(1000), null)
+      total += [...pop.fish.keys()].filter((id) => chunkOfId(id) === 2).length
+    }
+    expect(total / 300).toBeLessThan(1)
   })
 
   it('only spawns species whose depth band contains the spawn depth', () => {
@@ -161,7 +191,7 @@ describe('fish population: movement', () => {
         }
         if (i % 500 === 0) {
           const first = pop.fish.values().next().value
-          if (first) pop.scare(first.id, first.x - 1, first.y)
+          if (first) pop.scare(first.id, first.x - 1)
         }
       }
       expect(checked).toBeGreaterThan(1000)
@@ -205,7 +235,7 @@ describe('fish population: movement', () => {
     const f = [...pop.fish.values()].find((x) => x.x > 300 && x.x < 500) ?? [...pop.fish.values()][0]
     const hook = { x: f.x, y: f.y, sizePx: 10 }
     expect(findCatch(hook, [f])).toBe(f)
-    pop.scare(f.id, f.x - 5, f.y)
+    pop.scare(f.id, f.x - 5)
     expect(f.scaredMs).toBe(TUNING.fish.scaredMs)
     expect(f.dir).toBe(1)
     expect(findCatch(hook, [f])).toBeNull()
@@ -226,7 +256,7 @@ describe('fish population: chunks and culling', () => {
     const pop = createFishPopulation(area, 1)
     const { chunkPx, activeMarginPx } = TUNING.fish
     const maxChunks = Math.ceil((VIEW_H + 2 * activeMarginPx) / chunkPx) + 1
-    const maxFish = maxChunks * Math.ceil(expectedFishPerChunk(area))
+    const maxFish = maxChunks * Math.ceil(expectedPerChunk(area.fish.densityPer100m))
     let peak = 0
     const seen = new Set<number>()
     for (let top = 0; top <= 20000 - VIEW_H; top += 10) {
@@ -234,7 +264,7 @@ describe('fish population: chunks and culling', () => {
       peak = Math.max(peak, pop.fish.size)
       for (const f of pop.fish.values()) {
         seen.add(f.id)
-        const k = chunkOfFishId(f.id)
+        const k = chunkOfId(f.id)
         expect((k + 1) * chunkPx).toBeGreaterThan(top - activeMarginPx)
         expect(k * chunkPx).toBeLessThan(top + VIEW_H + activeMarginPx)
       }
@@ -249,7 +279,7 @@ describe('fish population: chunks and culling', () => {
     const pop = createFishPopulation(area, 4)
     pop.update(DT, world, viewAt(world.depthLimitPx - 100), null)
     for (const f of pop.fish.values()) expect(f.y).toBeLessThan(WATER_LEVEL_Y + world.depthLimitPx)
-    expect(Math.max(...[...pop.fish.keys()].map(chunkOfFishId))).toBeLessThan(
+    expect(Math.max(...[...pop.fish.keys()].map(chunkOfId))).toBeLessThan(
       Math.ceil(world.depthLimitPx / TUNING.fish.chunkPx),
     )
   })
@@ -261,17 +291,17 @@ describe('fish population: chunks and culling', () => {
     const k = 5
     const chunkTop = k * TUNING.fish.chunkPx
     pop.update(DT, world, viewAt(chunkTop), null)
-    const before = [...pop.fish.values()].filter((f) => chunkOfFishId(f.id) === k).map((f) => ({ ...f }))
+    const before = [...pop.fish.values()].filter((f) => chunkOfId(f.id) === k).map((f) => ({ ...f }))
     expect(before.length).toBeGreaterThan(1)
     const caught = pop.remove(before[0].id)
     expect(caught?.id).toBe(before[0].id)
     expect(pop.fish.has(before[0].id)).toBe(false)
 
     pop.update(DT, world, viewAt(chunkTop + 6000), null)
-    expect([...pop.fish.keys()].some((id) => chunkOfFishId(id) === k)).toBe(false)
+    expect([...pop.fish.keys()].some((id) => chunkOfId(id) === k)).toBe(false)
 
     pop.update(DT, world, viewAt(chunkTop), null)
-    const after = [...pop.fish.values()].filter((f) => chunkOfFishId(f.id) === k)
+    const after = [...pop.fish.values()].filter((f) => chunkOfId(f.id) === k)
     expect(after.map((f) => f.id)).toEqual(before.slice(1).map((f) => f.id))
     for (let i = 0; i < after.length; i++) {
       const a = after[i]

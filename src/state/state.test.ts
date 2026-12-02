@@ -1,7 +1,15 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UPGRADES } from '../game/config/shop'
 import type { CaughtFish } from '../game/types'
-import { migrateSave, parsePlayer, SAVE_VERSION } from './persistence'
+import {
+  BACKUP_KEY,
+  loadPlayer,
+  migrateSave,
+  parsePlayer,
+  SAVE_KEY,
+  SAVE_VERSION,
+  savePlayer,
+} from './persistence'
 import {
   createInitialPlayerState,
   devAddGold,
@@ -126,6 +134,52 @@ describe('persistence', () => {
     })
     expect(parsed).toBeDefined()
     expect(parsed?.lastTrip).toBeNull()
+  })
+})
+
+describe('save storage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const stubStorage = (save: string) => {
+    const data = new Map([[SAVE_KEY, save]])
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => data.get(k) ?? null,
+      setItem: (k: string, v: string) => void data.set(k, v),
+    })
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+    return data
+  }
+
+  it.each(['{broken', JSON.stringify({ version: SAVE_VERSION + 1, player: {} })])(
+    'keeps a copy of a save it cannot use (%s)',
+    (text) => {
+      const data = stubStorage(text)
+      expect(loadPlayer()).toBeUndefined()
+      savePlayer(createInitialPlayerState())
+      expect(data.get(BACKUP_KEY)).toBe(text)
+    },
+  )
+
+  it('makes no backup of a good save', () => {
+    const data = stubStorage('{}')
+    savePlayer({ ...createInitialPlayerState(), gold: 7 })
+    expect(loadPlayer()?.gold).toBe(7)
+    expect(data.has(BACKUP_KEY)).toBe(false)
+  })
+
+  it('never trusts a malformed last trip, or null upgrades in an old save', () => {
+    const base = createInitialPlayerState()
+    const trip = { areaId: 'frostbite_bay', fish: 'x' }
+    expect(parsePlayer({ ...base, lastTrip: trip })?.lastTrip).toBeNull()
+    const fishList = [
+      { id: 'a', species: 'herring', weightKg: 1, value: 2 },
+      { id: 'b', species: 'kraken' },
+    ]
+    expect(parsePlayer({ ...base, lastTrip: { ...trip, fish: fishList } })?.lastTrip?.fish).toHaveLength(1)
+    expect(migrateSave({ version: 1, player: { gold: 1, upgrades: null } })).toBeUndefined()
   })
 })
 

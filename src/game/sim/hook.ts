@@ -48,7 +48,6 @@ class Hook implements HookModel {
   private _hookedFishIds: number[] = []
   /** Sideways steering accumulated during the reel, px. */
   private reelOffsetX = 0
-  private _reelDistancePx = 0
 
   private tipX: number
   private tipY: number
@@ -89,9 +88,6 @@ class Hook implements HookModel {
   get hookedFishIds(): readonly number[] {
     return this._hookedFishIds
   }
-  get reelDistancePx(): number {
-    return this._reelDistancePx
-  }
 
   setRodTip(x: number, y: number): void {
     this.tipX = x
@@ -100,10 +96,12 @@ class Hook implements HookModel {
 
   cast(targetX: number, targetY: number, world: WorldModel): boolean {
     if (this._phase !== 'ready') return false
-    const { minCastDepthPx, castDurationMs, castArcMaxPx } = TUNING.hook
-    const maxDepth = Math.max(minCastDepthPx, Math.min(this.castRangePx, world.depthLimitPx - 1))
-    const scale = Math.max(1, this.castRangePx / TUNING.hook.castRangePx)
-    const depth = clamp((targetY - WATER_LEVEL_Y) * scale, minCastDepthPx, maxDepth)
+    const { minCastDepthPx, castDurationMs, castArcMaxPx, maxCastFraction } = TUNING.hook
+    // Never right onto the floor: that would reel straight back in.
+    const floor = Math.min(world.depthLimitPx - 1, world.depthLimitPx * maxCastFraction)
+    const maxDepth = Math.min(floor, Math.max(minCastDepthPx, this.castRangePx))
+    const scale = Math.max(1, maxDepth / TUNING.hook.castRangePx)
+    const depth = clamp((targetY - WATER_LEVEL_Y) * scale, Math.min(minCastDepthPx, maxDepth), maxDepth)
     const ty = WATER_LEVEL_Y + depth
     const tx = world.clampX(targetX, ty, this.sizePx / 2)
     const startX = this.tipX
@@ -164,7 +162,6 @@ class Hook implements HookModel {
     const dist = Math.hypot(this._x - this.tipX, this._y - this.tipY)
     this.castTween = null
     this.reelTween = { startX: this._x, startY: this._y, elapsedMs: 0, durationMs: reelDurationMs(dist) }
-    this._reelDistancePx = dist
     this.reelOffsetX = 0
     this._vx = 0
     this._vy = 0
@@ -253,7 +250,6 @@ class Hook implements HookModel {
       this._x = this.tipX
       this._y = this.tipY
       this.reelTween = null
-      this._reelDistancePx = 0
       this._hookedFishIds = []
       this._phase = 'ready'
       events.push({ type: 'reelComplete', fishIds })
@@ -271,6 +267,8 @@ class Hook implements HookModel {
     }
     const homing = Math.max(0, (e - reelHomingFrom) / (1 - reelHomingFrom))
     this._x = world.clampX(baseX + this.reelOffsetX * (1 - homing), y, this.sizePx / 2)
+    // Don't let steering wind up behind a wall: the hook must respond at once when steered back.
+    if (input.steer && homing === 0) this.reelOffsetX = this._x - baseX
   }
 }
 

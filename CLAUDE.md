@@ -29,11 +29,11 @@ React UI (src/app)  ──dispatch/select──▶  Redux store (src/state)  ─
       │   ▲
       │   │ gameEvents (hud, fishCaught, notice, tripEnded)
       ▼   │
-FishingController ──▶ Phaser (src/phaser) ──reads──▶ Simulation (src/game/sim)
+FishingController ──▶ Phaser (src/phaser) ──steps──▶ FishingTrip (src/game/trip.ts)
 ```
 
 - **`src/game/`**: engine-agnostic logic. **No Phaser or React imports.** World generation, hook physics, fish
-  behaviour, collision, `FishingSession` (per-trip bucket), `loadout.ts` (stats derived from upgrade levels), and all
+  behaviour, collision, `FishingTrip` (every rule of a trip), `FishingSession` (its bucket, loot and line), `loadout.ts` (stats derived from upgrade levels), and all
   typed config in `config/` (`species`, `areas`, `shop`, `tuning`). Unit-tested.
 - **`src/phaser/`**: only _draws_ the fishing world and turns input into sim calls. `FishingScene` steps the sim at a
   fixed 60 Hz (`FixedStepper`); views in `views/` interpolate between steps.
@@ -48,10 +48,10 @@ Full details are in [docs/architecture.md](docs/architecture.md).
 
 ### Trip lifecycle
 
-`startTrip(areaId)` → `GameCanvas` calls `controller.startFishing({ areaId, loadout })` → scene builds a fresh
-world/hook/fish/session and emits `hud`, `fishCaught`, `notice` → HUD button / Esc / `controller.endTrip()` makes
-the scene emit `tripEnded` exactly once → React dispatches `tripCompleted(areaId, fish)`, which credits gold
-**immediately** and routes to the results screen (informational only; nothing can lose the catch).
+`startTrip(areaId)` → `GameCanvas` calls `controller.startFishing({ areaId, loadout, look })` → the scene builds a
+fresh `FishingTrip`, steps it, and emits `hud`, `fishCaught`, `notice` → HUD button / Esc / `controller.endTrip()` / a
+snapped line makes the scene emit `tripEnded` exactly once → React dispatches `tripCompleted(areaId, fish, extras)`,
+which credits gold **immediately** and routes to the results screen (informational only; nothing can lose the catch).
 
 ## Conventions and gotchas
 
@@ -67,6 +67,7 @@ the scene emit `tripEnded` exactly once → React dispatches `tripCompleted(area
 - **Determinism:** terrain is a pure function of `(seed, y)`; fish spawn in vertical chunks seeded by
   `(seed, chunkIndex)` and respawn identically when culled and revisited. Use the seeded RNG in `sim/rng.ts`, never
   `Math.random()` in the sim.
+- **Trip rules** (catches, hazards, line, loot) go in `src/game/trip.ts` with tests, never in `FishingScene`.
 - **Phaser lifecycle:** Phaser never calls scene methods named `shutdown` / `destroy`. Create per-trip state in
   `init` / `create`, and remove any listener registered outside the scene's own input plugin with
   `this.events.once(SHUTDOWN, …)`.
@@ -126,8 +127,8 @@ Village: quests, cosmetics and story triggers are data in `src/game/config/` (`q
 market closing is derived from `stats.deepestM`, not stored. Upgrade tiers with `materials` are Workshop-only. Hats
 and boat paint are baked into the boat sheet by `src/art/boatArt.ts`, shared by Phaser and the Wardrobe preview.
 
-Hazards and chests live in `src/game/sim/encounters.ts`, fish reactions in `sim/fish.ts`, and line strength and loot
-in `FishingSession`.
+Hazards and chests live in `src/game/sim/encounters.ts`, fish reactions in `sim/fish.ts`, and what
+they do to the player in `trip.ts`.
 
 The longer-term design is in [docs/idea.md](docs/idea.md) (boss leviathans, a fish
 museum, the smuggler's workshop) and the cutscene script is in [docs/story.md](docs/story.md). Those docs are a

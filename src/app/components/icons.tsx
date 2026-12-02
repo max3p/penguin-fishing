@@ -54,18 +54,6 @@ export const IconCoin = makeIcon([
   '..#####..',
 ])
 
-export const IconFish = makeIcon([
-  '.........',
-  '....###..',
-  '#..#####.',
-  '##.###.##',
-  '.########',
-  '##.######',
-  '#..#####.',
-  '....###..',
-  '.........',
-])
-
 export const IconBoat = makeIcon([
   '....#....',
   '....##...',

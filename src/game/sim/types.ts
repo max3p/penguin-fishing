@@ -76,14 +76,13 @@ export interface HookModel {
   readonly sizePx: number
   readonly hookedFishIds: readonly number[]
   readonly fishCapacity: number
-  /** Total distance of the reel in progress, px (0 when not reeling).  */
-  readonly reelDistancePx: number
 
   /** Update the rod tip (boat bobs). In 'ready' the hook is snapped to it on the next step. */
   setRodTip(x: number, y: number): void
   /**
    * Start a cast toward a world point. Only valid in 'ready'. The target is clamped to
-   * [minCastDepthPx, castRangePx] below the surface and into open water. When castRangePx exceeds
+   * [minCastDepthPx, castRangePx] below the surface (and TUNING.hook.maxCastFraction of the depth limit) and into
+   * open water. When the range exceeds
    * TUNING.hook.castRangePx the target depth is scaled up, so the whole range fits on screen.
    * Returns false if the cast was not started.
    */
@@ -126,7 +125,7 @@ export interface FishState {
   scaredMs: number
 }
 
-export interface FishView {
+export interface ViewRange {
   /** Visible world-y range of the camera. */
   top: number
   bottom: number
@@ -146,11 +145,11 @@ export interface FishModel {
    * Spawn chunks entering [view.top - margin, view.bottom + margin], cull chunks outside it,
    * then move every fish (wall turning, bobbing, hook attraction, fleeing).
    */
-  update(dt: number, world: WorldModel, view: FishView, hook: FishHookInfo | null): void
+  update(dt: number, world: WorldModel, view: ViewRange, hook: FishHookInfo | null): void
   /** Remove a fish permanently (caught). It will not respawn when its chunk reloads. */
   remove(id: number): FishState | undefined
-  /** Make a fish flee from (x, y) for TUNING.fish.scaredMs. */
-  scare(id: number, fromX: number, fromY: number): void
+  /** Make a fish flee sideways from `fromX` for TUNING.fish.scaredMs. */
+  scare(id: number, fromX: number): void
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,4 @@
-import { isAreaId } from '../game/config/areas'
-import { AREA_ORDER } from '../game/config/areas'
+import { AREA_ORDER, isAreaId } from '../game/config/areas'
 import {
   BOAT_NAME_MAX,
   COSMETIC_IDS,
@@ -9,12 +8,16 @@ import {
 } from '../game/config/cosmetics'
 import { getQuest, QUEST_IDS, type QuestLog } from '../game/config/quests'
 import type { DeepestDepths } from '../game/config/story'
-import { SPECIES } from '../game/config/species'
+import { SPECIES, type SpeciesId } from '../game/config/species'
 import { MATERIAL_IDS, type MaterialCounts } from '../game/config/materials'
+import type { CaughtFish, TripResult, UpgradeLevels } from '../game/types'
+import { UPGRADE_CATEGORIES } from '../game/config/shop'
 import { DEFAULT_UPGRADES, isValidUpgradeLevels, ownedBaits } from '../game/loadout'
-import { createInitialPlayerState, type PlayerState } from './playerSlice'
+import type { PlayerState } from './playerSlice'
 
 export const SAVE_KEY = 'penguin-fishing/save'
+/** An unreadable or newer save is kept here instead of being overwritten by the fresh game. */
+export const BACKUP_KEY = `${SAVE_KEY}/backup`
 export const SAVE_VERSION = 3
 
 interface SaveFile {
@@ -22,21 +25,20 @@ interface SaveFile {
   player: PlayerState
 }
 
+const asRecord = (raw: unknown): Record<string, unknown> =>
+  typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+
 const isFiniteNonNeg = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 
 /** Keep known materials with positive whole counts. */
 function parseMaterials(raw: unknown): MaterialCounts {
   const out: MaterialCounts = {}
-  if (typeof raw !== 'object' || raw === null) return out
   for (const id of MATERIAL_IDS) {
-    const n = (raw as Record<string, unknown>)[id]
+    const n = asRecord(raw)[id]
     if (isFiniteNonNeg(n) && n >= 1) out[id] = Math.floor(n)
   }
   return out
 }
-
-const asRecord = (raw: unknown): Record<string, unknown> =>
-  typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
 
 function parseQuests(raw: unknown): QuestLog {
   const out: QuestLog = {}
@@ -58,81 +60,90 @@ function parseDeepest(raw: unknown): DeepestDepths {
   return out
 }
 
-/** v1 -> v2: weight, lantern and bait upgrades, materials, equipped bait, trip loot / lineBroken. */
+const numberOr0 = (v: unknown): number => (isFiniteNonNeg(v) ? v : 0)
+
+const isSpeciesId = (v: unknown): v is SpeciesId =>
+  typeof v === 'string' && Object.prototype.hasOwnProperty.call(SPECIES, v)
+
+function parseFish(raw: unknown): CaughtFish | undefined {
+  const f = asRecord(raw)
+  if (typeof f.id !== 'string' || !isSpeciesId(f.species)) return undefined
+  if (!isFiniteNonNeg(f.weightKg) || !isFiniteNonNeg(f.value)) return undefined
+  return { id: f.id, species: f.species, weightKg: f.weightKg, value: f.value }
+}
+
+function parseTrip(raw: unknown): TripResult | null {
+  const t = asRecord(raw)
+  if (!isAreaId(t.areaId) || !Array.isArray(t.fish)) return null
+  return {
+    areaId: t.areaId,
+    fish: t.fish.map(parseFish).filter((f) => f !== undefined),
+    totalValue: numberOr0(t.totalValue),
+    totalWeightKg: numberOr0(t.totalWeightKg),
+    endedAt: numberOr0(t.endedAt),
+    loot: parseMaterials(t.loot),
+    lineBroken: t.lineBroken === true,
+    maxDepthM: numberOr0(t.maxDepthM),
+  }
+}
+
+function parseBestCatches(raw: unknown): PlayerState['stats']['bestCatchKg'] {
+  const out: PlayerState['stats']['bestCatchKg'] = {}
+  for (const [id, kg] of Object.entries(asRecord(raw))) {
+    if (isSpeciesId(id) && isFiniteNonNeg(kg)) out[id] = kg
+  }
+  return out
+}
+
+/** v1 -> v2 added upgrade categories (everything else it added is defaulted by parsePlayer). */
 function migrateV1(raw: unknown): unknown {
-  if (typeof raw !== 'object' || raw === null) return raw
-  const p = raw as Record<string, unknown>
-  const upgrades = typeof p.upgrades === 'object' ? { ...DEFAULT_UPGRADES, ...p.upgrades } : p.upgrades
-  const lastTrip =
-    typeof p.lastTrip === 'object' && p.lastTrip !== null
-      ? { ...p.lastTrip, loot: {}, lineBroken: false }
-      : null
-  return { ...p, upgrades, lastTrip, materials: {}, equippedBait: null }
+  const p = asRecord(raw)
+  if (typeof p.upgrades !== 'object' || p.upgrades === null) return raw
+  return { ...p, upgrades: { ...DEFAULT_UPGRADES, ...p.upgrades } }
 }
 
 /** Validate & normalise an untrusted player object; returns undefined if unusable. */
 export function parsePlayer(raw: unknown): PlayerState | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined
-  const p = raw as Record<string, unknown>
-  if (!isFiniteNonNeg(p.gold) || !isValidUpgradeLevels(p.upgrades)) return undefined
+  const p = asRecord(raw)
+  const { gold, upgrades: levels } = p
+  if (!isFiniteNonNeg(gold) || !isValidUpgradeLevels(levels)) return undefined
 
-  const base = createInitialPlayerState()
-  const stats = (typeof p.stats === 'object' && p.stats !== null ? p.stats : {}) as Record<string, unknown>
-  const best: PlayerState['stats']['bestCatchKg'] = {}
-  if (typeof stats.bestCatchKg === 'object' && stats.bestCatchKg !== null) {
-    for (const [k, v] of Object.entries(stats.bestCatchKg)) {
-      if (Object.prototype.hasOwnProperty.call(SPECIES, k) && isFiniteNonNeg(v)) {
-        best[k as keyof typeof SPECIES] = v
-      }
-    }
-  }
-  const lastTrip =
-    typeof p.lastTrip === 'object' &&
-    p.lastTrip !== null &&
-    isAreaId((p.lastTrip as { areaId?: unknown }).areaId)
-      ? ({
-          ...p.lastTrip,
-          loot: parseMaterials((p.lastTrip as { loot?: unknown }).loot),
-          lineBroken: (p.lastTrip as { lineBroken?: unknown }).lineBroken === true,
-          maxDepthM: isFiniteNonNeg(asRecord(p.lastTrip).maxDepthM) ? asRecord(p.lastTrip).maxDepthM : 0,
-        } as PlayerState['lastTrip'])
-      : null
-
-  const ownedRaw = Array.isArray(p.cosmetics) ? (p.cosmetics as unknown[]) : []
+  const upgrades = Object.fromEntries(UPGRADE_CATEGORIES.map((c) => [c, levels[c]])) as UpgradeLevels
+  const stats = asRecord(p.stats)
+  const ownedRaw: unknown[] = Array.isArray(p.cosmetics) ? p.cosmetics : []
   const cosmetics = COSMETIC_IDS.filter((id) => ownedRaw.includes(id))
   const worn = (kind: CosmeticKind): Look['hat'] =>
     cosmetics.find((id) => COSMETICS[id].kind === kind && id === asRecord(p.look)[kind]) ?? null
 
   return {
-    gold: Math.floor(p.gold),
-    upgrades: { ...p.upgrades },
+    gold: Math.floor(gold),
+    upgrades,
     stats: {
-      tripsCompleted: isFiniteNonNeg(stats.tripsCompleted) ? stats.tripsCompleted : base.stats.tripsCompleted,
-      fishCaught: isFiniteNonNeg(stats.fishCaught) ? stats.fishCaught : base.stats.fishCaught,
-      totalEarned: isFiniteNonNeg(stats.totalEarned) ? stats.totalEarned : base.stats.totalEarned,
-      bestCatchKg: best,
+      tripsCompleted: numberOr0(stats.tripsCompleted),
+      fishCaught: numberOr0(stats.fishCaught),
+      totalEarned: numberOr0(stats.totalEarned),
+      bestCatchKg: parseBestCatches(stats.bestCatchKg),
       deepestM: parseDeepest(stats.deepestM),
     },
+    materials: parseMaterials(p.materials),
+    equippedBait: ownedBaits(upgrades).find((b) => b === p.equippedBait) ?? null,
     quests: parseQuests(p.quests),
     cosmetics,
     look: { hat: worn('hat'), paint: worn('paint') },
     boatName: typeof p.boatName === 'string' ? p.boatName.slice(0, BOAT_NAME_MAX) : '',
-    materials: parseMaterials(p.materials),
-    equippedBait: ownedBaits(p.upgrades).find((b) => b === p.equippedBait) ?? null,
-    lastTrip,
+    lastTrip: parseTrip(p.lastTrip),
   }
 }
 
 /** Migrate any known save format to the current one. */
 export function migrateSave(raw: unknown): PlayerState | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined
-  const version = (raw as { version?: unknown }).version
+  const { version, player } = asRecord(raw)
   switch (version) {
     case 1:
-      return parsePlayer(migrateV1((raw as { player?: unknown }).player))
-    case 2: // v2 -> v3 only adds fields (quests, cosmetics, boat name, depths), which parsePlayer defaults
-    case 3:
-      return parsePlayer((raw as { player?: unknown }).player)
+      return parsePlayer(migrateV1(player))
+    case 2: // v3 only added fields, which parsePlayer defaults
+    case SAVE_VERSION:
+      return parsePlayer(player)
     default:
       return undefined
   }
@@ -146,12 +157,28 @@ const storage = (): Storage | undefined => {
   }
 }
 
+const tryParse = (text: string): unknown => {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
+}
+
+/** Load the save. One that cannot be used is backed up first, because the fresh game will overwrite it. */
 export function loadPlayer(): PlayerState | undefined {
   try {
-    const text = storage()?.getItem(SAVE_KEY)
-    return text ? migrateSave(JSON.parse(text)) : undefined
+    const store = storage()
+    const text = store?.getItem(SAVE_KEY)
+    if (!store || !text) return undefined
+    const player = migrateSave(tryParse(text))
+    if (!player) {
+      store.setItem(BACKUP_KEY, text)
+      console.warn(`[save] unusable save, kept a copy under "${BACKUP_KEY}"`)
+    }
+    return player
   } catch (error) {
-    console.warn('[save] ignoring unreadable save', error)
+    console.warn('[save] could not read the save', error)
     return undefined
   }
 }

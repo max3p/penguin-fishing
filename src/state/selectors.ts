@@ -2,7 +2,7 @@ import { createSelector } from '@reduxjs/toolkit'
 import { AREA_ORDER, type AreaId } from '../game/config/areas'
 import { getQuest, isQuestOffered, QUEST_IDS } from '../game/config/quests'
 import { isMarketClosed } from '../game/config/story'
-import { getTier, type UpgradeTier } from '../game/config/shop'
+import { getTier } from '../game/config/shop'
 import { deriveLoadout, effectiveDepthLimitM, isAreaUnlocked, ownedBaits } from '../game/loadout'
 import type { UpgradeCategory } from '../game/types'
 import { hasMaterials } from './playerSlice'
@@ -51,9 +51,6 @@ export const getPurchaseStatus = (
   if (tier?.materials && !hasMaterials(state.player.materials, tier.materials)) return 'needsMaterials'
   return tier && state.player.gold >= tier.cost ? 'available' : 'tooExpensive'
 }
-
-export const selectNextTier = (state: RootState, category: UpgradeCategory): UpgradeTier | undefined =>
-  getTier(category, state.player.upgrades[category] + 1)
 
 export const selectMarketClosed = (s: RootState) => isMarketClosed(s.player.stats.deepestM)
 export const selectLook = (s: RootState) => s.player.look

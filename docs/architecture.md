@@ -7,28 +7,29 @@ React UI (src/app)  ──dispatch/select──▶  Redux store (src/state)  ─
       │   ▲
       │   │ gameEvents (hud, fishCaught, notice, tripEnded)
       ▼   │
-FishingController ──▶ Phaser (src/phaser) ──reads──▶ Simulation (src/game/sim)
+FishingController ──▶ Phaser (src/phaser) ──steps──▶ FishingTrip (src/game/trip.ts)
 ```
 
 - **`src/game`** has no Phaser or React imports. Everything that decides _what happens_ lives here and is
-  unit-tested: world generation, hook physics, fish spawning/behaviour, collision, the per-trip bucket
-  (`FishingSession`), derived stats (`loadout.ts`) and all configuration.
-- **`src/phaser`** only _draws_ the fishing world and turns input into sim calls. `FishingScene` steps the sim at a
+  unit-tested: world generation, hook physics, fish spawning/behaviour, collision, hazards and loot, the
+  rules of a trip (`FishingTrip`, with its bucket and line in `FishingSession`), derived stats (`loadout.ts`) and all configuration.
+- **`src/phaser`** only _draws_ the fishing world and turns input into sim calls. `FishingScene` steps `FishingTrip` at a
   fixed 60 Hz (`FixedStepper`) and views interpolate between steps, so the game plays identically at any refresh rate.
 - **`src/app`** is all UI: village, area select, shop, results, HUD, toasts and the dev debug panel. The canvas and
   every UI layer live inside one stage that shares the game's pixel grid (see _Pixel-art rendering_ below).
-- **`src/state`** holds durable player state (gold, upgrade levels, stats, last trip) and UI routing (`screen`).
+- **`src/state`** holds durable player state (gold, upgrades, materials, quests, cosmetics, stats, last trip) and UI routing (`screen`).
   Shop and trip rules are enforced in reducers (costs are looked up, never passed in).
 
 ## Trip lifecycle
 
 1. Area select dispatches `startTrip(areaId)` → `screen = 'fishing'`.
-2. `GameCanvas` calls `controller.startFishing({ areaId, loadout })` → `FishingScene.init(data)` builds a fresh world,
-   hook, fish population and `FishingSession`.
-3. While fishing, the scene emits `hud` snapshots (only on change), `fishCaught` and deduplicated `notice` events;
+2. `GameCanvas` calls `controller.startFishing({ areaId, loadout, look })` → `FishingScene` builds a fresh `FishingTrip`
+   (world, hook, fish, hazards, session).
+3. `FishingTrip.step()` returns what happened; the scene emits it, plus `hud` snapshots (only on change), `fishCaught` and deduplicated `notice` events;
    the React HUD renders them.
-4. The HUD button, Esc, or `controller.endTrip()` makes the scene emit `tripEnded` exactly once and stop.
-5. React dispatches `tripCompleted(areaId, fish)`: gold is credited **immediately**, stats/lastTrip are updated, and
+4. The HUD button, Esc, `controller.endTrip()` or a snapped line makes the scene emit `tripEnded` exactly once and stop.
+5. React dispatches `tripCompleted(areaId, fish, { loot, lineBroken, maxDepthM })`: gold is credited **immediately**,
+   materials, quests, stats and lastTrip are updated, and
    the results screen is shown (it is informational only — nothing can lose the catch).
 
 ## Units & tuning
@@ -62,10 +63,16 @@ filtering, so no element can end up higher- or lower-res than another.
   `image-rendering: pixelated`. The current ones are generated placeholders (`npm run art:placeholder`); the sizes
   and slice rules for replacing them are in [art-spec.md](art-spec.md).
 
+## Saves
+
+`persistence.ts` validates every field of a save before trusting it and migrates older versions. A save it cannot use
+(corrupt, or from a newer version) is copied to a backup key before the new game overwrites it.
+
 ## Determinism
 
 - Terrain is a pure function of `(seed, y)` (multi-octave value noise), so it is never stored or regenerated.
 - Hazards and chests use the same chunks as fish, with their own seed.
+- A chunk cut short by the surface or the floor holds proportionally fewer spawns (`sim/chunks.ts`).
 - Fish spawn in vertical chunks seeded by `(seed, chunkIndex)`; chunks far from the camera are culled and respawn
   identically (minus fish already caught).
 

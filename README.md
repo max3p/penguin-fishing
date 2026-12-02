@@ -70,4 +70,4 @@ src/
 
 See [docs/architecture.md](docs/architecture.md) for how the pieces fit together (including how the pixel-art
 rendering works), [docs/art-spec.md](docs/art-spec.md) for the exact size of every piece of art, and
-[docs/plan.md](docs/plan.md) for the refactor plan this structure came from.
+[docs/todo.md](docs/todo.md) for the roadmap.

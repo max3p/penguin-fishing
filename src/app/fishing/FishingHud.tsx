@@ -7,7 +7,7 @@ import { navigate } from '../../state/uiSlice'
 import { IconHome } from '../components/icons'
 import { Meter, type MeterTone } from '../components/Meter'
 import { formatDepth, formatGold, formatInt, formatKg, formatKgValue } from '../format'
-import { PHASE_INSTRUCTIONS } from '../gameText'
+import { instructionFor } from '../gameText'
 import { useGameController } from '../game/controller'
 import { useHudSnapshot } from '../hooks'
 import { FishingToasts } from './FishingToasts'
@@ -93,7 +93,7 @@ export function FishingHud() {
               <ReturnButton prominent />
             </div>
           ) : (
-            <p className="hud-instruction plank">{PHASE_INSTRUCTIONS[hud.phase]}</p>
+            <p className="hud-instruction plank">{instructionFor(hud)}</p>
           ))}
       </div>
     </div>

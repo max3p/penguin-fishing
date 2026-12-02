@@ -1,11 +1,11 @@
 import { AREAS } from '../../game/config/areas'
-import { MATERIAL_IDS, MATERIALS } from '../../game/config/materials'
 import { SPECIES } from '../../game/config/species'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { selectGold, selectLastTrip } from '../../state/selectors'
 import { dismissResults } from '../../state/uiSlice'
 import { RarityTag } from '../components/RarityTag'
 import { summarizeCatch } from '../catchSummary'
+import { formatMaterials } from '../gameText'
 import { formatGold, formatInt, formatKg, toCssColor } from '../format'
 
 /** Full-stage modal summarising the trip that just ended. Its gold is already in the purse. */
@@ -14,6 +14,7 @@ export function ResultsScreen() {
   const trip = useAppSelector(selectLastTrip)
   const gold = useAppSelector(selectGold)
   const groups = trip ? summarizeCatch(trip.fish) : []
+  const loot = trip ? formatMaterials(trip.loot) : ''
 
   return (
     <div className="screen screen--overlay">
@@ -24,7 +25,7 @@ export function ResultsScreen() {
         {trip && <p className="results__area">{AREAS[trip.areaId].name}</p>}
 
         {trip?.lineBroken && (
-          <p className="results__snapped">Your line snapped! You lost what was on the hook.</p>
+          <p className="results__snapped">Your line snapped! Anything on the hook was lost.</p>
         )}
 
         <div className="results__table">
@@ -62,17 +63,10 @@ export function ResultsScreen() {
           )}
         </div>
 
-        {trip && MATERIAL_IDS.some((id) => trip.loot[id]) && (
-          <p className="results__loot">
-            Found{' '}
-            {MATERIAL_IDS.filter((id) => trip.loot[id])
-              .map((id) => `${MATERIALS[id].name} ×${trip.loot[id]}`)
-              .join(', ')}
-          </p>
-        )}
+        {loot && <p className="results__loot">Found {loot}</p>}
 
         <p className="results__purse">
-          {trip ? (
+          {trip && trip.fish.length > 0 ? (
             <>
               <strong className="text-gold">{formatGold(trip.totalValue)}</strong> has already been added to
               your purse. You now have <strong className="text-gold">{formatGold(gold)}</strong>.

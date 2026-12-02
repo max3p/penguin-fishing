@@ -210,13 +210,11 @@ describe('hook: depth limit and reel', () => {
     const all = stepUntil(hook, world, () => hook.phase === 'reeling', { steer: null, fastSink: true }).events
     expect(all).toEqual([{ type: 'castLanded' }, { type: 'depthLimitReached' }])
     expect(hook.y).toBe(WATER_LEVEL_Y + world.depthLimitPx)
-    expect(hook.reelDistancePx).toBeCloseTo(Math.hypot(hook.x - TIP.x, hook.y - TIP.y), 6)
     // The boat bobs during the reel: the hook must end at the *current* rod tip.
     hook.setRodTip(405, TIP.y + 4)
     const rest = stepUntil(hook, world, () => hook.phase === 'ready').events
     expect(rest).toEqual([{ type: 'reelComplete', fishIds: [] }])
     expect([hook.x, hook.y]).toEqual([405, TIP.y + 4])
-    expect(hook.reelDistancePx).toBe(0)
   })
 
   it('casts are clamped to the depth limit', () => {
@@ -265,7 +263,7 @@ describe('hook: depth limit and reel', () => {
       hook.cast(400, depthPx, world)
       stepUntil(hook, world, () => hook.phase === 'falling')
       hook.reel()
-      const dist = hook.reelDistancePx
+      const dist = Math.hypot(hook.x - 400, hook.y - WATER_LEVEL_Y)
       const { steps } = stepUntil(hook, world, () => hook.phase === 'ready')
       return { dist, ms: steps * DT * 1000 }
     }
@@ -323,5 +321,33 @@ describe('hook: depth limit and reel', () => {
     stepUntil(hook, world, () => hook.phase === 'falling')
     stepN(hook, world, 30, { ...IDLE, pushX: 1800 })
     expect(hook.x).toBeGreaterThan(430)
+  })
+
+  it('a heavy weight in shallow water still leaves room to fish', () => {
+    const world = shallow()
+    const hook = createHook({ castRangePx: 5000, sizePx: 10 }, TIP)
+    hook.cast(400, 5000, world)
+    stepUntil(hook, world, () => hook.phase === 'falling')
+    expect(hook.y).toBeCloseTo(world.depthLimitPx * TUNING.hook.maxCastFraction, 6)
+    stepN(hook, world, 60)
+    expect(hook.phase).toBe('falling')
+  })
+
+  it('steering against a wall while reeling does not wind up', () => {
+    // Straight walls, so only the steering moves the hook sideways.
+    const world: WorldModel = {
+      area: AREAS.moonlit_abyss,
+      depthLimitPx: 20000,
+      wallsAt: () => ({ left: 100, right: 700 }),
+      clampX: (x, _y, padding = 0) => Math.min(700 - padding, Math.max(100 + padding, x)),
+    }
+    const hook = createHook({ castRangePx: 10000, sizePx: 10 }, TIP) // a long reel, so the pull home is slow
+    hook.cast(690, 10000, world)
+    stepUntil(hook, world, () => hook.phase === 'falling')
+    hook.reel()
+    stepN(hook, world, 60, { steer: { x: 5000, y: 0 }, fastSink: false })
+    expect(hook.x).toBe(695)
+    stepN(hook, world, 6, { steer: { x: -5000, y: 0 }, fastSink: false })
+    expect(hook.x).toBeLessThan(680)
   })
 })
