@@ -9,12 +9,12 @@ const SCAN_PX = 20000
 
 describe('createWorld', () => {
   it('converts the depth limit to px', () => {
-    expect(createWorld(AREAS.shallow_waters, 150).depthLimitPx).toBe(toPx(150))
+    expect(createWorld(AREAS.frostbite_bay, 150).depthLimitPx).toBe(toPx(150))
   })
 
   it('is deterministic and stateless (sampling order does not matter)', () => {
-    const a = createWorld(AREAS.coral_reef, 250)
-    const b = createWorld(AREAS.coral_reef, 250)
+    const a = createWorld(AREAS.shattered_glacier, 250)
+    const b = createWorld(AREAS.shattered_glacier, 250)
     const ys = Array.from({ length: 150 }, (_, i) => i * 37)
     const forward = ys.map((y) => a.wallsAt(y))
     const backward = [...ys]
@@ -25,8 +25,8 @@ describe('createWorld', () => {
   })
 
   it('differs between areas and between the two sides', () => {
-    const a = createWorld(AREAS.coral_reef, 250)
-    const b = createWorld(AREAS.deep_caverns, 250)
+    const a = createWorld(AREAS.shattered_glacier, 250)
+    const b = createWorld(AREAS.coral_shallows, 250)
     let sideDiff = 0
     let areaDiff = 0
     for (let y = 1000; y < 6000; y += 50) {
@@ -97,7 +97,7 @@ describe('createWorld', () => {
   })
 
   it('clampX keeps x inside the open water with padding', () => {
-    const w = createWorld(AREAS.narrow_canyon, 900)
+    const w = createWorld(AREAS.deep_ocean, 900)
     for (let y = 100; y < 10000; y += 123) {
       const { left, right } = w.wallsAt(y)
       expect(w.clampX(-50, y)).toBeCloseTo(left + TUNING.fish.wallPaddingPx, 9)

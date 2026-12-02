@@ -2,6 +2,7 @@ import { gameEvents, type HudSnapshot } from '../../game/bridge'
 
 const FIELDS = [
   'areaId',
+  'subZone',
   'depthM',
   'maxDepthM',
   'bucketKg',

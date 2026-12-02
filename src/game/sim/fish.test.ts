@@ -63,9 +63,9 @@ describe('rollFishStats', () => {
 
 describe('fish population: spawning', () => {
   it('is deterministic for a seed', () => {
-    const world = createWorld(AREAS.coral_reef, 250)
-    const a = createFishPopulation(AREAS.coral_reef, 5)
-    const b = createFishPopulation(AREAS.coral_reef, 5)
+    const world = createWorld(AREAS.shattered_glacier, 250)
+    const a = createFishPopulation(AREAS.shattered_glacier, 5)
+    const b = createFishPopulation(AREAS.shattered_glacier, 5)
     for (let i = 0; i < 120; i++) {
       a.update(DT, world, viewAt(i * 10), null)
       b.update(DT, world, viewAt(i * 10), null)
@@ -75,7 +75,7 @@ describe('fish population: spawning', () => {
   })
 
   it('spawns about densityPer100m fish per 100 m', () => {
-    const area = AREAS.shallow_waters
+    const area = AREAS.frostbite_bay
     const world = createWorld(area, area.depthLimitM)
     let total = 0
     let chunks = 0
@@ -110,8 +110,8 @@ describe('fish population: spawning', () => {
   })
 
   it('species mix within a depth band matches the rule weights', () => {
-    // Shallow Waters, 85..115 m: whiting 4, cod 3, haddock 2, flounder 2.
-    const area = AREAS.shallow_waters
+    // Frostbite Bay, 85..115 m: whiting 4, cod 3, haddock 2, flounder 2.
+    const area = AREAS.frostbite_bay
     const world = createWorld(area, area.depthLimitM)
     const counts: Record<string, number> = {}
     let n = 0
@@ -135,7 +135,7 @@ describe('fish population: spawning', () => {
 })
 
 describe('fish population: movement', () => {
-  it.each(['shallow_waters', 'narrow_canyon', 'abyssal_trench'] as const)(
+  it.each(['frostbite_bay', 'deep_ocean', 'moonlit_abyss'] as const)(
     '%s: no fish inside rock or below the limit after many updates',
     (id) => {
       const area = AREAS[id]
@@ -163,8 +163,8 @@ describe('fish population: movement', () => {
   )
 
   it('fish swim, turn at the walls and bob with different phases', () => {
-    const world = createWorld(AREAS.coral_reef, 250)
-    const pop = createFishPopulation(AREAS.coral_reef, 11)
+    const world = createWorld(AREAS.shattered_glacier, 250)
+    const pop = createFishPopulation(AREAS.shattered_glacier, 11)
     pop.update(DT, world, viewAt(1000), null)
     const fish = [...pop.fish.values()]
     const startDir = new Map(fish.map((f) => [f.id, f.dir]))
@@ -178,8 +178,8 @@ describe('fish population: movement', () => {
   })
 
   it('attracted fish move toward a falling hook', () => {
-    const world = createWorld(AREAS.coral_reef, 250)
-    const pop = createFishPopulation(AREAS.coral_reef, 21)
+    const world = createWorld(AREAS.shattered_glacier, 250)
+    const pop = createFishPopulation(AREAS.shattered_glacier, 21)
     pop.update(DT, world, viewAt(1000), null)
     const f = [...pop.fish.values()][0]
     const hook = { x: f.x + 40, y: f.y + 30, attracting: true }
@@ -190,8 +190,8 @@ describe('fish population: movement', () => {
   })
 
   it('scared fish flee away from the scare point and cannot be caught', () => {
-    const world = createWorld(AREAS.coral_reef, 250)
-    const pop = createFishPopulation(AREAS.coral_reef, 31)
+    const world = createWorld(AREAS.shattered_glacier, 250)
+    const pop = createFishPopulation(AREAS.shattered_glacier, 31)
     pop.update(DT, world, viewAt(1000), null)
     const f = [...pop.fish.values()].find((x) => x.x > 300 && x.x < 500) ?? [...pop.fish.values()][0]
     const hook = { x: f.x, y: f.y, sizePx: 10 }
@@ -212,7 +212,7 @@ describe('fish population: movement', () => {
 
 describe('fish population: chunks and culling', () => {
   it('keeps the live count bounded while scrolling 0 -> 20,000 px', () => {
-    const area = AREAS.abyssal_trench
+    const area = AREAS.moonlit_abyss
     const world = createWorld(area, area.depthLimitM)
     const pop = createFishPopulation(area, 1)
     const { chunkPx, activeMarginPx } = TUNING.fish
@@ -235,7 +235,7 @@ describe('fish population: chunks and culling', () => {
   })
 
   it('never spawns chunks below the depth limit', () => {
-    const area = AREAS.coral_reef
+    const area = AREAS.shattered_glacier
     const world = createWorld(area, 50)
     const pop = createFishPopulation(area, 4)
     pop.update(DT, world, viewAt(world.depthLimitPx - 100), null)
@@ -246,7 +246,7 @@ describe('fish population: chunks and culling', () => {
   })
 
   it('a culled chunk respawns the same fish, minus removed ones', () => {
-    const area = AREAS.deep_caverns
+    const area = AREAS.coral_shallows
     const world = createWorld(area, area.depthLimitM)
     const pop = createFishPopulation(area, 99)
     const k = 5

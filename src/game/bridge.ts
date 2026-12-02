@@ -64,6 +64,8 @@ export type HookPhase = 'ready' | 'casting' | 'falling' | 'reeling'
 /** Emitted by the fishing scene whenever any field changes (not every frame). */
 export interface HudSnapshot {
   areaId: AreaId
+  /** Name of the depth band the hook is in (see `AreaDef.subZones`). */
+  subZone: string
   /** Whole metres. */
   depthM: number
   /** Effective limit for this trip (min of area floor and line). */
@@ -78,7 +80,7 @@ export interface HudSnapshot {
   bucketFull: boolean
 }
 
-export type NoticeKind = 'bucketFull' | 'tooHeavy' | 'depthLimit'
+export type NoticeKind = 'bucketFull' | 'tooHeavy' | 'tooBig' | 'depthLimit'
 
 export interface Notice {
   kind: NoticeKind

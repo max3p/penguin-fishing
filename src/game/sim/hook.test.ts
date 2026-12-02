@@ -12,7 +12,7 @@ const DT = 1 / TUNING.sim.stepHz
 const TIP = { x: 400, y: WATER_LEVEL_Y - 30 }
 const IDLE: HookInput = { steer: null, fastSink: false }
 
-const shallow = () => createWorld(AREAS.shallow_waters, 150)
+const shallow = () => createWorld(AREAS.frostbite_bay, 150)
 
 function stepN(hook: HookModel, world: WorldModel, n: number, input: HookInput = IDLE): HookEvent[] {
   const events: HookEvent[] = []
@@ -83,7 +83,7 @@ describe('hook: cast', () => {
   })
 
   it('clamps the target x into open water', () => {
-    const world = createWorld(AREAS.narrow_canyon, 900)
+    const world = createWorld(AREAS.deep_ocean, 900)
     const hook = createHook({ castRangePx: 1000, sizePx: 20 }, TIP)
     hook.cast(-500, 900, world)
     stepUntil(hook, world, () => hook.phase === 'falling')
@@ -114,7 +114,7 @@ describe('hook: cast', () => {
 describe('hook: falling physics', () => {
   /** Cast, then steer, sampling the hook after `ms` of real time at `fps`. */
   function runAtFps(fps: number, ms: number) {
-    const world = createWorld(AREAS.coral_reef, 250)
+    const world = createWorld(AREAS.shattered_glacier, 250)
     const hook = createHook({ castRangePx: 300, sizePx: 10 }, TIP)
     const stepper = new FixedStepper(TUNING.sim.stepHz, TUNING.sim.maxFrameMs)
     hook.cast(300, 250, world)
@@ -140,7 +140,7 @@ describe('hook: falling physics', () => {
   })
 
   it('damping is per unit time: raw 120 Hz and 60 Hz stepping roughly agree', () => {
-    const world = createWorld(AREAS.coral_reef, 250)
+    const world = createWorld(AREAS.shattered_glacier, 250)
     const run = (hz: number) => {
       const hook = createHook({ castRangePx: 300, sizePx: 10 }, TIP)
       hook.cast(300, 250, world)
@@ -204,7 +204,7 @@ describe('hook: falling physics', () => {
 
 describe('hook: depth limit and reel', () => {
   it('reaching the depth limit reels in and ends ready at the rod tip', () => {
-    const world = createWorld(AREAS.shallow_waters, 40)
+    const world = createWorld(AREAS.frostbite_bay, 40)
     const hook = createHook({ castRangePx: 200, sizePx: 10 }, TIP)
     hook.cast(400, 200, world)
     const all = stepUntil(hook, world, () => hook.phase === 'reeling', { steer: null, fastSink: true }).events
@@ -220,7 +220,7 @@ describe('hook: depth limit and reel', () => {
   })
 
   it('casts are clamped to the depth limit', () => {
-    const world = createWorld(AREAS.shallow_waters, 15)
+    const world = createWorld(AREAS.frostbite_bay, 15)
     const hook = createHook({ castRangePx: 1000, sizePx: 10 }, TIP)
     hook.cast(400, 1000, world)
     stepUntil(hook, world, () => hook.phase === 'falling')
@@ -260,7 +260,7 @@ describe('hook: depth limit and reel', () => {
     expect(reelDurationMs(2400)).toBeCloseTo((2400 / reelSpeedPxPerSec) * 1000, 9)
 
     const measure = (depthPx: number) => {
-      const world = createWorld(AREAS.abyssal_trench, 2000)
+      const world = createWorld(AREAS.moonlit_abyss, 2000)
       const hook = createHook({ castRangePx: depthPx, sizePx: 10 }, { x: 400, y: WATER_LEVEL_Y })
       hook.cast(400, depthPx, world)
       stepUntil(hook, world, () => hook.phase === 'falling')

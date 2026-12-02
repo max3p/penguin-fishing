@@ -13,8 +13,8 @@ export interface UpgradeTier {
 }
 
 export const CATEGORY_INFO: Record<UpgradeCategory, { label: string; statLabel: string }> = {
-  fishingRod: { label: 'Fishing Rods', statLabel: 'Cast range' },
-  fishingLine: { label: 'Fishing Lines', statLabel: 'Max depth' },
+  fishingRod: { label: 'Rods', statLabel: 'Max fish size' },
+  fishingLine: { label: 'Lines', statLabel: 'Max depth' },
   hook: { label: 'Hooks', statLabel: 'Hook size' },
   bucket: { label: 'Buckets', statLabel: 'Capacity' },
   boat: { label: 'Boats', statLabel: 'Fishing grounds' },
@@ -22,13 +22,13 @@ export const CATEGORY_INFO: Record<UpgradeCategory, { label: string; statLabel: 
 
 /** Index 0 = level 1 (owned from the start, cost 0). */
 export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
-  // value = cast range in metres below the surface
+  // value = heaviest fish the rod can land, kg
   fishingRod: [
-    { name: 'Basic Rod', description: 'A simple wooden fishing rod', cost: 0, value: 20 },
-    { name: 'Reinforced Rod', description: 'Sturdy rod with better reach', cost: 100, value: 30 },
-    { name: 'Carbon Fiber Rod', description: 'Lightweight and responsive', cost: 300, value: 45 },
-    { name: 'Titanium Rod', description: 'Professional grade equipment', cost: 800, value: 65 },
-    { name: 'Legendary Rod', description: 'The ultimate fishing rod', cost: 2000, value: 100 },
+    { name: 'Basic Rod', description: 'A simple wooden fishing rod', cost: 0, value: 3 },
+    { name: 'Reinforced Rod', description: 'Sturdy enough for bigger fish', cost: 100, value: 6 },
+    { name: 'Carbon Fiber Rod', description: 'Lightweight and responsive', cost: 300, value: 10 },
+    { name: 'Titanium Rod', description: 'Professional grade equipment', cost: 800, value: 18 },
+    { name: 'Legendary Rod', description: 'Lands anything that bites', cost: 2000, value: 30 },
   ],
   // value = maximum line depth in metres
   fishingLine: [
@@ -56,11 +56,11 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
   ],
   // value = boat level (areas with requiredBoatLevel <= value are reachable)
   boat: [
-    { name: 'Rowboat', description: 'Basic fishing vessel', cost: 0, value: 1 },
-    { name: 'Motorboat', description: 'Reaches the reef', cost: 200, value: 2 },
-    { name: 'Fishing Yacht', description: 'Comfortable and seaworthy', cost: 600, value: 3 },
-    { name: 'Commercial Trawler', description: 'Professional fishing vessel', cost: 1500, value: 4 },
-    { name: 'Ice Breaker', description: 'Goes anywhere the fish are', cost: 3000, value: 5 },
+    { name: 'Dinghy', description: 'A patched little boat for the bay', cost: 0, value: 1 },
+    { name: 'Icebreaker', description: 'Iron prow, built for the glacier', cost: 200, value: 2 },
+    { name: 'Reef Runner', description: 'Sleek and fast, made for warm waters', cost: 600, value: 3 },
+    { name: 'Coral Diver', description: 'A living coral-wood boat for the deep', cost: 1500, value: 4 },
+    { name: 'Moonlit Boat', description: 'Rune-carved and silver in the dark', cost: 3000, value: 5 },
   ],
 }
 
@@ -74,7 +74,7 @@ export const getTier = (category: UpgradeCategory, level: number): UpgradeTier |
 export function describeTierBonus(category: UpgradeCategory, value: number): string {
   switch (category) {
     case 'fishingRod':
-      return `Cast up to ${value} m deep`
+      return `Lands fish up to ${value} kg`
     case 'fishingLine':
       return `Fish down to ${value} m`
     case 'hook':

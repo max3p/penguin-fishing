@@ -9,17 +9,20 @@ import { resetProgress, tripCompleted } from './playerSlice'
  */
 export type Screen = 'village' | 'shop' | 'areaSelect' | 'fishing' | 'results'
 
+/** A tab of the shop: one per upgrade category, plus the read-only market price board. */
+export type ShopTab = UpgradeCategory | 'market'
+
 export interface UiState {
   screen: Screen
   /** Area of the trip in progress (screen === 'fishing'). */
   fishingAreaId: AreaId | null
-  shopCategory: UpgradeCategory
+  shopTab: ShopTab
 }
 
 const initialState: UiState = {
   screen: 'village',
   fishingAreaId: null,
-  shopCategory: 'fishingRod',
+  shopTab: 'fishingRod',
 }
 
 const uiSlice = createSlice({
@@ -35,8 +38,8 @@ const uiSlice = createSlice({
       state.screen = 'fishing'
       state.fishingAreaId = action.payload
     },
-    setShopCategory(state, action: PayloadAction<UpgradeCategory>) {
-      state.shopCategory = action.payload
+    setShopTab(state, action: PayloadAction<ShopTab>) {
+      state.shopTab = action.payload
     },
     dismissResults(state) {
       state.screen = 'village'
@@ -52,5 +55,5 @@ const uiSlice = createSlice({
   },
 })
 
-export const { navigate, startTrip, setShopCategory, dismissResults } = uiSlice.actions
+export const { navigate, startTrip, setShopTab, dismissResults } = uiSlice.actions
 export default uiSlice.reducer

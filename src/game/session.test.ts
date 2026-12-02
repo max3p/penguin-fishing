@@ -22,7 +22,7 @@ const fish = (id: number, weightKg: number, value: number): FishState => ({
 
 describe('FishingSession', () => {
   it('starts empty', () => {
-    const s = new FishingSession('shallow_waters', 5)
+    const s = new FishingSession('frostbite_bay', 5)
     expect(s.fish).toEqual([])
     expect(s.weightKg).toBe(0)
     expect(s.value).toBe(0)
@@ -31,7 +31,7 @@ describe('FishingSession', () => {
   })
 
   it('derives totals from the fish list', () => {
-    const s = new FishingSession('coral_reef', 5)
+    const s = new FishingSession('shattered_glacier', 5)
     const a = s.add(fish(1001, 0.1, 3))
     s.add(fish(1002, 0.2, 5))
     expect(a).toEqual({ id: '1001-0', species: 'mackerel', weightKg: 0.1, value: 3 })
@@ -44,14 +44,14 @@ describe('FishingSession', () => {
   })
 
   it('gives unique bucket ids even for the same fish id', () => {
-    const s = new FishingSession('shallow_waters', 10)
+    const s = new FishingSession('frostbite_bay', 10)
     const a = s.add(fish(5, 1, 1))
     const b = s.add(fish(5, 1, 1))
     expect(a.id).not.toBe(b.id)
   })
 
   it('is full when not even a 0.05 kg fish fits', () => {
-    const s = new FishingSession('shallow_waters', 1)
+    const s = new FishingSession('frostbite_bay', 1)
     s.add(fish(1, 0.95, 10))
     expect(s.remainingKg).toBe(0.05)
     expect(s.isFull).toBe(false)
@@ -62,11 +62,37 @@ describe('FishingSession', () => {
   })
 
   it('handles infinite capacity', () => {
-    const s = new FishingSession('abyssal_trench', Infinity)
+    const s = new FishingSession('moonlit_abyss', Infinity)
     for (let i = 0; i < 100; i++) s.add(fish(i, 25, 1000))
     expect(s.weightKg).toBe(2500)
     expect(s.remainingKg).toBe(Infinity)
     expect(s.isFull).toBe(false)
     expect(s.canFit(1e9)).toBe(true)
+  })
+
+  describe('verdict', () => {
+    it('lands a fish that is light enough for both the rod and the bucket', () => {
+      expect(new FishingSession('frostbite_bay', 5, 3).verdict(2)).toBe('ok')
+    })
+
+    it('breaks free when the fish is heavier than the rod can land', () => {
+      const s = new FishingSession('frostbite_bay', 50, 3)
+      expect(s.verdict(3)).toBe('ok')
+      expect(s.verdict(3.01)).toBe('tooBig')
+    })
+
+    it('reports no room when the rod is fine but the bucket is not', () => {
+      const s = new FishingSession('frostbite_bay', 5, 30)
+      s.add(fish(1, 4, 40))
+      expect(s.verdict(2)).toBe('noRoom')
+    })
+
+    it('puts the rod limit first when both fail', () => {
+      expect(new FishingSession('frostbite_bay', 1, 2).verdict(5)).toBe('tooBig')
+    })
+
+    it('has no rod limit by default', () => {
+      expect(new FishingSession('frostbite_bay', Infinity).verdict(1000)).toBe('ok')
+    })
   })
 })

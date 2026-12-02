@@ -11,7 +11,7 @@ export const selectStats = (s: RootState) => s.player.stats
 export const selectLastTrip = (s: RootState) => s.player.lastTrip
 export const selectScreen = (s: RootState) => s.ui.screen
 export const selectFishingAreaId = (s: RootState) => s.ui.fishingAreaId
-export const selectShopCategory = (s: RootState) => s.ui.shopCategory
+export const selectShopTab = (s: RootState) => s.ui.shopTab
 
 export const selectLoadout = createSelector([selectUpgrades], deriveLoadout)
 

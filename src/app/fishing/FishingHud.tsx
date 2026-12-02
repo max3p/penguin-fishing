@@ -44,6 +44,7 @@ function DepthPanel({ hud }: { hud: HudSnapshot }) {
         {formatInt(hud.depthM)} / {formatDepth(hud.maxDepthM)}
       </p>
       <Meter fraction={hud.maxDepthM > 0 ? hud.depthM / hud.maxDepthM : 0} label="Depth" />
+      <p className="hud-panel__meta">{hud.subZone}</p>
     </div>
   )
 }

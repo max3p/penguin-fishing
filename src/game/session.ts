@@ -2,6 +2,8 @@ import type { AreaId } from './config/areas'
 import type { FishState } from './sim/types'
 import type { CaughtFish } from './types'
 
+export type CatchVerdict = 'ok' | 'tooBig' | 'noRoom'
+
 /** The lightest fish the game can produce, kg (see rollFishStats). */
 export const MIN_FISH_WEIGHT_KG = 0.05
 
@@ -13,10 +15,13 @@ export class FishingSession {
   readonly areaId: AreaId
   /** May be Infinity. */
   readonly capacityKg: number
+  /** Heaviest fish the rod can land, kg. May be Infinity. */
+  readonly maxFishKg: number
 
-  constructor(areaId: AreaId, capacityKg: number) {
+  constructor(areaId: AreaId, capacityKg: number, maxFishKg = Infinity) {
     this.areaId = areaId
     this.capacityKg = capacityKg
+    this.maxFishKg = maxFishKg
   }
 
   get fish(): readonly CaughtFish[] {
@@ -40,6 +45,14 @@ export class FishingSession {
   }
   canFit(weightKg: number): boolean {
     return weightKg <= this.remainingKg
+  }
+  /**
+   * What happens when the hook touches a fish of this weight: it can be landed, it is too big for the rod
+   * (it breaks free), or it does not fit in what is left of the bucket.
+   */
+  verdict(weightKg: number): CatchVerdict {
+    if (weightKg > this.maxFishKg) return 'tooBig'
+    return this.canFit(weightKg) ? 'ok' : 'noRoom'
   }
   /** Add a caught fish (caller must check canFit first). Returns the bucket entry. */
   add(fish: FishState): CaughtFish {

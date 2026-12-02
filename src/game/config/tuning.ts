@@ -32,6 +32,8 @@ export const TUNING = {
     /** Casting arc. */
     castDurationMs: 900,
     castArcMaxPx: 100,
+    /** Deepest a cast can land below the surface, px (the line and the area floor may cap it further). */
+    castRangePx: 200,
     /** Minimum cast target depth below the surface, px. */
     minCastDepthPx: 50,
     /** Hook never rises above this depth while falling, px below surface. */

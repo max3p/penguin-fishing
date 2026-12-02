@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { gameEvents, type StartFishingParams, type TripEnded } from '../../game/bridge'
-import { getArea, type AreaDef } from '../../game/config/areas'
+import { getArea, subZoneAt, type AreaDef } from '../../game/config/areas'
 import { SPECIES } from '../../game/config/species'
 import { TUNING } from '../../game/config/tuning'
 import { effectiveDepthLimitM } from '../../game/loadout'
@@ -11,7 +11,7 @@ import { FixedStepper } from '../../game/sim/fixedStepper'
 import { createHook } from '../../game/sim/hook'
 import type { FishModel, FishState, HookEvent, HookModel, WorldModel } from '../../game/sim/types'
 import { createWorld } from '../../game/sim/world'
-import { VIEW_HEIGHT, WATER_LEVEL_Y, toMeters, toPx } from '../../game/units'
+import { VIEW_HEIGHT, WATER_LEVEL_Y, toMeters } from '../../game/units'
 import { FishingCamera } from '../camera/FishingCamera'
 import { HudReporter } from '../hud/HudReporter'
 import { NoticeThrottle } from '../hud/NoticeThrottle'
@@ -89,11 +89,11 @@ export class FishingScene extends Phaser.Scene {
     this.prevBoatY = this.boatY
     this.world = createWorld(this.area, this.maxDepthM)
     this.hook = createHook(
-      { castRangePx: toPx(loadout.castRangeM), sizePx: loadout.hookSizePx },
+      { castRangePx: TUNING.hook.castRangePx, sizePx: loadout.hookSizePx },
       rodTipFor(this.boatY),
     )
     this.fish = createFishPopulation(this.area, (Math.random() * 0x100000000) >>> 0)
-    this.session = new FishingSession(areaId, loadout.capacityKg)
+    this.session = new FishingSession(areaId, loadout.capacityKg, loadout.maxFishKg)
     this.stepper = new FixedStepper(TUNING.sim.stepHz, TUNING.sim.maxFrameMs)
 
     // Views (created in layer order for readability; depth comes from Layer)
@@ -206,16 +206,27 @@ export class FishingScene extends Phaser.Scene {
     const target = findCatch(hook, this.fish.fish.values())
     if (!target) return
 
-    if (this.session.canFit(target.weightKg)) {
-      if (hook.attachFish(target.id)) this.hookedFish = this.fish.remove(target.id) ?? target
-    } else {
-      this.fish.scare(target.id, hook.x, hook.y)
-      const name = SPECIES[target.species].name
-      const left = Math.max(0, this.session.remainingKg)
-      this.notices.emit(
-        'tooHeavy',
-        `That ${name} (${target.weightKg.toFixed(1)} kg) is too heavy — only ${left.toFixed(1)} kg left in your bucket.`,
-      )
+    const species = SPECIES[target.species]
+    const weight = target.weightKg.toFixed(1)
+    switch (this.session.verdict(target.weightKg)) {
+      case 'ok':
+        if (hook.attachFish(target.id)) this.hookedFish = this.fish.remove(target.id) ?? target
+        break
+      case 'tooBig':
+        // Too big for the rod: the fish snaps free and bolts.
+        this.fish.scare(target.id, hook.x, hook.y)
+        this.notices.emit(
+          'tooBig',
+          `That ${species.name} (${weight} kg) broke free! Your rod only lands fish up to ${this.session.maxFishKg} kg.`,
+        )
+        break
+      case 'noRoom':
+        this.fish.scare(target.id, hook.x, hook.y)
+        this.notices.emit(
+          'tooHeavy',
+          `That ${species.name} (${weight} kg) is too heavy — only ${this.session.remainingKg.toFixed(1)} kg left in your bucket.`,
+        )
+        break
     }
   }
 
@@ -281,9 +292,11 @@ export class FishingScene extends Phaser.Scene {
   private reportHud(): void {
     const hook = this.hook
     const session = this.session
+    const depthM = hook.phase === 'ready' ? 0 : Math.max(0, Math.floor(toMeters(hook.y - WATER_LEVEL_Y)))
     this.hud.report({
       areaId: session.areaId,
-      depthM: hook.phase === 'ready' ? 0 : Math.max(0, Math.floor(toMeters(hook.y - WATER_LEVEL_Y))),
+      subZone: subZoneAt(this.area, depthM).name,
+      depthM,
       maxDepthM: this.maxDepthM,
       bucketKg: session.weightKg,
       capacityKg: session.capacityKg,

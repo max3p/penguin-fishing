@@ -5,7 +5,7 @@ import { migrateSave, parsePlayer, SAVE_VERSION } from './persistence'
 import { createInitialPlayerState, devAddGold, purchaseUpgrade, tripCompleted } from './playerSlice'
 import { getPurchaseStatus, selectLoadout } from './selectors'
 import { createAppStore } from './store'
-import { dismissResults, startTrip } from './uiSlice'
+import { dismissResults, setShopTab, startTrip } from './uiSlice'
 
 const fish = (species: CaughtFish['species'], weightKg: number, value: number): CaughtFish => ({
   id: `${species}-${weightKg}`,
@@ -17,15 +17,15 @@ const fish = (species: CaughtFish['species'], weightKg: number, value: number): 
 describe('tripCompleted', () => {
   it('credits gold immediately and records the trip', () => {
     const store = createAppStore()
-    store.dispatch(startTrip('shallow_waters'))
+    store.dispatch(startTrip('frostbite_bay'))
     store.dispatch(
-      tripCompleted('shallow_waters', [fish('herring', 0.4, 4), fish('atlantic_cod', 3.2, 41)], 123),
+      tripCompleted('frostbite_bay', [fish('herring', 0.4, 4), fish('atlantic_cod', 3.2, 41)], 123),
     )
 
     const { player, ui } = store.getState()
     expect(player.gold).toBe(45)
     expect(player.lastTrip).toEqual({
-      areaId: 'shallow_waters',
+      areaId: 'frostbite_bay',
       fish: expect.any(Array) as unknown,
       totalValue: 45,
       totalWeightKg: 3.6,
@@ -44,8 +44,8 @@ describe('tripCompleted', () => {
 
   it('returns straight to the village after an empty trip', () => {
     const store = createAppStore()
-    store.dispatch(startTrip('shallow_waters'))
-    store.dispatch(tripCompleted('shallow_waters', []))
+    store.dispatch(startTrip('frostbite_bay'))
+    store.dispatch(tripCompleted('frostbite_bay', []))
     expect(store.getState().ui.screen).toBe('village')
     expect(store.getState().player.gold).toBe(0)
   })
@@ -106,5 +106,23 @@ describe('persistence', () => {
       stats: { tripsCompleted: 1, fishCaught: 1, totalEarned: 1, bestCatchKg: { herring: 0.5, kraken: 900 } },
     })
     expect(parsed?.stats.bestCatchKg).toEqual({ herring: 0.5 })
+  })
+
+  it('ignores a last trip from an area that no longer exists (renamed zones)', () => {
+    const parsed = parsePlayer({
+      ...createInitialPlayerState(),
+      lastTrip: { areaId: 'shallow_waters', fish: [], totalValue: 0, totalWeightKg: 0, endedAt: 1 },
+    })
+    expect(parsed).toBeDefined()
+    expect(parsed?.lastTrip).toBeNull()
+  })
+})
+
+describe('shop tabs', () => {
+  it('opens on the rods tab and can switch to the market', () => {
+    const store = createAppStore()
+    expect(store.getState().ui.shopTab).toBe('fishingRod')
+    store.dispatch(setShopTab('market'))
+    expect(store.getState().ui.shopTab).toBe('market')
   })
 })

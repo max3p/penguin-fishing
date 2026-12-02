@@ -41,7 +41,7 @@ Every shop upgrade changes gameplay:
 
 | Upgrade | Effect                                                 |
 | ------- | ------------------------------------------------------ |
-| Rod     | How deep you can cast                                  |
+| Rod     | Heaviest fish you can land (bigger ones break free)    |
 | Line    | How deep the hook can go (capped by each area's floor) |
 | Hook    | Hook hitbox size                                       |
 | Bucket  | Carrying capacity (fish that don't fit swim away)      |

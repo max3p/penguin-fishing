@@ -4,7 +4,8 @@ import type { UpgradeLevels } from './types'
 
 /** Gameplay stats derived from the player's upgrade levels. */
 export interface Loadout {
-  castRangeM: number
+  /** Heaviest fish the rod can land, kg. Anything bigger breaks free. */
+  maxFishKg: number
   lineDepthM: number
   hookSizePx: number
   capacityKg: number
@@ -26,7 +27,7 @@ const statOf = (category: keyof UpgradeLevels, levels: UpgradeLevels): number =>
 
 export function deriveLoadout(levels: UpgradeLevels): Loadout {
   return {
-    castRangeM: statOf('fishingRod', levels),
+    maxFishKg: statOf('fishingRod', levels),
     lineDepthM: statOf('fishingLine', levels),
     hookSizePx: statOf('hook', levels),
     capacityKg: statOf('bucket', levels),

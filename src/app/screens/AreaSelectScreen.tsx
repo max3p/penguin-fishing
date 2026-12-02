@@ -23,6 +23,7 @@ function AreaCard({ option }: { option: AreaOption }) {
         <p className="area-card__depth">
           Line reaches {formatInt(option.reachableDepthM)} m of {formatDepth(area.depthLimitM)}
         </p>
+        <p className="area-card__zones">{area.subZones.length} depth zones</p>
         {option.unlocked ? (
           <button type="button" className="btn btn--primary" onClick={() => dispatch(startTrip(option.id))}>
             Start fishing

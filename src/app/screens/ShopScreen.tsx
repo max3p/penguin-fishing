@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { SPECIES, SPECIES_BY_RARITY } from '../../game/config/species'
 import {
   CATEGORY_INFO,
   describeTierBonus,
@@ -10,11 +11,12 @@ import {
 } from '../../game/config/shop'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { purchaseUpgrade } from '../../state/playerSlice'
-import { getPurchaseStatus, selectGold, selectShopCategory, selectUpgrades } from '../../state/selectors'
-import { setShopCategory } from '../../state/uiSlice'
+import { getPurchaseStatus, selectGold, selectShopTab, selectUpgrades } from '../../state/selectors'
+import { setShopTab, type ShopTab } from '../../state/uiSlice'
 import { IconCheck, IconLock } from '../components/icons'
+import { RarityTag } from '../components/RarityTag'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { formatGold } from '../format'
+import { formatGold, formatKg, toCssColor } from '../format'
 import { useAppStore } from '../hooks'
 
 const PURCHASE_TOAST_MS = 2500
@@ -24,25 +26,27 @@ interface PurchaseToast {
   text: string
 }
 
-function CategoryTabs({ active }: { active: UpgradeCategory }) {
+const SHOP_TABS: ShopTab[] = [...UPGRADE_CATEGORIES, 'market']
+
+function CategoryTabs({ active }: { active: ShopTab }) {
   const dispatch = useAppDispatch()
   const upgrades = useAppSelector(selectUpgrades)
-  const tabs = useRef(new Map<UpgradeCategory, HTMLButtonElement>())
+  const tabs = useRef(new Map<ShopTab, HTMLButtonElement>())
 
   // Arrow keys move between tabs (WAI-ARIA tabs pattern, automatic activation).
   const onKeyDown = (event: KeyboardEvent) => {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
     if (step === 0) return
     event.preventDefault()
-    const n = UPGRADE_CATEGORIES.length
-    const next = UPGRADE_CATEGORIES[(UPGRADE_CATEGORIES.indexOf(active) + step + n) % n]
-    dispatch(setShopCategory(next))
+    const n = SHOP_TABS.length
+    const next = SHOP_TABS[(SHOP_TABS.indexOf(active) + step + n) % n]
+    dispatch(setShopTab(next))
     tabs.current.get(next)?.focus()
   }
 
   return (
-    <div className="tabs" role="tablist" aria-label="Upgrade categories" onKeyDown={onKeyDown}>
-      {UPGRADE_CATEGORIES.map((category) => {
+    <div className="tabs" role="tablist" aria-label="Shop sections" onKeyDown={onKeyDown}>
+      {SHOP_TABS.map((category) => {
         const selected = category === active
         return (
           <button
@@ -58,12 +62,21 @@ function CategoryTabs({ active }: { active: UpgradeCategory }) {
             aria-controls="shop-panel"
             tabIndex={selected ? 0 : -1}
             className="tab plank"
-            onClick={() => dispatch(setShopCategory(category))}
+            onClick={() => dispatch(setShopTab(category))}
           >
-            <span className="tab__label">{CATEGORY_INFO[category].label}</span>
-            <span className="tab__level">
-              Lv {upgrades[category]}/{MAX_UPGRADE_LEVEL}
-            </span>
+            {category === 'market' ? (
+              <>
+                <span className="tab__label">Market</span>
+                <span className="tab__level">Prices</span>
+              </>
+            ) : (
+              <>
+                <span className="tab__label">{CATEGORY_INFO[category].label}</span>
+                <span className="tab__level">
+                  Lv {upgrades[category]}/{MAX_UPGRADE_LEVEL}
+                </span>
+              </>
+            )}
           </button>
         )
       })}
@@ -147,10 +160,32 @@ function usePurchaseToast() {
   return [toast, show] as const
 }
 
-export function ShopScreen() {
+/** What Linus pays for each species. Read-only: fish are sold automatically when a trip ends. */
+function MarketPanel() {
+  return (
+    <>
+      <p className="shop-panel__summary">Linus buys your whole catch when you return. Rarer fish pay more.</p>
+      <ul className="tier-list">
+        {SPECIES_BY_RARITY.map((id) => {
+          const species = SPECIES[id]
+          return (
+            <li key={id} className="market-row plank">
+              <span className="swatch" style={{ backgroundColor: toCssColor(species.color) }} />
+              <span className="market-row__name">{species.name}</span>
+              <RarityTag rarity={species.rarity} />
+              <span className="market-row__weight">up to {formatKg(species.maxWeightKg)}</span>
+              <span className="market-row__price">{formatGold(species.valuePerKg)}/kg</span>
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+function UpgradePanel({ category }: { category: UpgradeCategory }) {
   const dispatch = useAppDispatch()
   const store = useAppStore()
-  const category = useAppSelector(selectShopCategory)
   const level = useAppSelector((s) => s.player.upgrades[category])
   const [toast, showToast] = usePurchaseToast()
 
@@ -163,19 +198,15 @@ export function ShopScreen() {
   }
 
   return (
-    <section className="screen screen--menu" aria-labelledby="shop-title">
-      <ScreenHeader id="shop-title" title="Shop" />
-      <CategoryTabs active={category} />
-      <div className="shop-panel" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${category}`}>
-        <p className="shop-panel__summary">
-          {CATEGORY_INFO[category].statLabel}: level {level} of {MAX_UPGRADE_LEVEL}
-        </p>
-        <ul className="tier-list">
-          {UPGRADES[category].map((tier, i) => (
-            <TierRow key={tier.name} category={category} tier={tier} level={i + 1} onBuy={buy} />
-          ))}
-        </ul>
-      </div>
+    <>
+      <p className="shop-panel__summary">
+        {CATEGORY_INFO[category].statLabel}: level {level} of {MAX_UPGRADE_LEVEL}
+      </p>
+      <ul className="tier-list">
+        {UPGRADES[category].map((tier, i) => (
+          <TierRow key={tier.name} category={category} tier={tier} level={i + 1} onBuy={buy} />
+        ))}
+      </ul>
       <div className="shop-footer" role="status" aria-live="polite">
         {toast && (
           <p key={toast.id} className="toast plank toast--success">
@@ -183,6 +214,19 @@ export function ShopScreen() {
             <span>{toast.text}</span>
           </p>
         )}
+      </div>
+    </>
+  )
+}
+
+export function ShopScreen() {
+  const tab = useAppSelector(selectShopTab)
+  return (
+    <section className="screen screen--menu" aria-labelledby="shop-title">
+      <ScreenHeader id="shop-title" title="Shop" />
+      <CategoryTabs active={tab} />
+      <div className="shop-panel" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+        {tab === 'market' ? <MarketPanel /> : <UpgradePanel category={tab} />}
       </div>
     </section>
   )

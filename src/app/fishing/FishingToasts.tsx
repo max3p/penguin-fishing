@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { gameEvents } from '../../game/bridge'
-import { SPECIES } from '../../game/config/species'
+import { RARITY_LABEL, SPECIES } from '../../game/config/species'
 import { TUNING } from '../../game/config/tuning'
 import { formatGold, formatKg, toCssColor, withArticle } from '../format'
 import { addToast, msUntilNextExpiry, pruneToasts, type NewToast, type Toast } from '../toastQueue'
@@ -20,7 +20,7 @@ export function FishingToasts() {
       const species = SPECIES[fish.species]
       push({
         key: `fish:${fish.id}`,
-        text: `Caught ${withArticle(species.name)} — ${formatKg(fish.weightKg)} · ${formatGold(fish.value)}`,
+        text: `Caught ${withArticle(species.name)} (${RARITY_LABEL[species.rarity]}) — ${formatKg(fish.weightKg)} · ${formatGold(fish.value)}`,
         swatch: toCssColor(species.color),
         durationMs: TUNING.ui.fishCaughtToastMs,
       })

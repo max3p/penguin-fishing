@@ -3,6 +3,7 @@ import { SPECIES } from '../../game/config/species'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { selectGold, selectLastTrip } from '../../state/selectors'
 import { dismissResults } from '../../state/uiSlice'
+import { RarityTag } from '../components/RarityTag'
 import { summarizeCatch } from '../catchSummary'
 import { formatGold, formatInt, formatKg, toCssColor } from '../format'
 
@@ -33,7 +34,10 @@ export function ResultsScreen() {
             {groups.map((g) => (
               <li key={g.species} className="results__row">
                 <span className="swatch" style={{ backgroundColor: toCssColor(SPECIES[g.species].color) }} />
-                <span className="results__name">{SPECIES[g.species].name}</span>
+                <span className="results__name">
+                  {SPECIES[g.species].name}
+                  <RarityTag rarity={SPECIES[g.species].rarity} />
+                </span>
                 <span className="num" aria-label={`${g.count} caught`}>
                   ×{formatInt(g.count)}
                 </span>

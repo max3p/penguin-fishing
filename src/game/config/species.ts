@@ -1,5 +1,18 @@
+/** Rarity tiers, most common first. Species are tagged with one; the UI colours and labels it. */
+export const RARITIES = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as const
+export type Rarity = (typeof RARITIES)[number]
+
+export const RARITY_LABEL: Record<Rarity, string> = {
+  common: 'Common',
+  uncommon: 'Uncommon',
+  rare: 'Rare',
+  epic: 'Epic',
+  legendary: 'Legendary',
+}
+
 export interface SpeciesDef {
   name: string
+  rarity: Rarity
   /** Visible body length on screen, in px. A fish's length is rolled uniformly in [min, max]. */
   minLengthPx: number
   maxLengthPx: number
@@ -17,6 +30,7 @@ export interface SpeciesDef {
 export const SPECIES = {
   herring: {
     name: 'Herring',
+    rarity: 'common',
     minLengthPx: 28,
     maxLengthPx: 44,
     maxWeightKg: 0.6,
@@ -27,6 +41,7 @@ export const SPECIES = {
   },
   whiting: {
     name: 'Whiting',
+    rarity: 'common',
     minLengthPx: 32,
     maxLengthPx: 56,
     maxWeightKg: 1.5,
@@ -37,6 +52,7 @@ export const SPECIES = {
   },
   mackerel: {
     name: 'Mackerel',
+    rarity: 'common',
     minLengthPx: 34,
     maxLengthPx: 60,
     maxWeightKg: 1.5,
@@ -47,6 +63,7 @@ export const SPECIES = {
   },
   atlantic_cod: {
     name: 'Atlantic Cod',
+    rarity: 'uncommon',
     minLengthPx: 50,
     maxLengthPx: 96,
     maxWeightKg: 6,
@@ -57,6 +74,7 @@ export const SPECIES = {
   },
   haddock: {
     name: 'Haddock',
+    rarity: 'uncommon',
     minLengthPx: 40,
     maxLengthPx: 72,
     maxWeightKg: 3,
@@ -67,6 +85,7 @@ export const SPECIES = {
   },
   pollock: {
     name: 'Pollock',
+    rarity: 'common',
     minLengthPx: 44,
     maxLengthPx: 84,
     maxWeightKg: 4.5,
@@ -77,6 +96,7 @@ export const SPECIES = {
   },
   flounder: {
     name: 'Flounder',
+    rarity: 'uncommon',
     minLengthPx: 38,
     maxLengthPx: 64,
     maxWeightKg: 2.5,
@@ -87,6 +107,7 @@ export const SPECIES = {
   },
   sole: {
     name: 'Sole',
+    rarity: 'rare',
     minLengthPx: 32,
     maxLengthPx: 52,
     maxWeightKg: 1.5,
@@ -97,6 +118,7 @@ export const SPECIES = {
   },
   bass: {
     name: 'Sea Bass',
+    rarity: 'rare',
     minLengthPx: 60,
     maxLengthPx: 110,
     maxWeightKg: 8,
@@ -107,6 +129,7 @@ export const SPECIES = {
   },
   tuna: {
     name: 'Bluefin Tuna',
+    rarity: 'epic',
     minLengthPx: 96,
     maxLengthPx: 160,
     maxWeightKg: 25,
@@ -120,5 +143,12 @@ export const SPECIES = {
 export type SpeciesId = keyof typeof SPECIES
 
 export const SPECIES_IDS = Object.keys(SPECIES) as SpeciesId[]
+
+/** Every species, rarest last, cheapest first within a rarity: the order the market board lists them. */
+export const SPECIES_BY_RARITY: SpeciesId[] = [...SPECIES_IDS].sort(
+  (a, b) =>
+    RARITIES.indexOf(SPECIES[a].rarity) - RARITIES.indexOf(SPECIES[b].rarity) ||
+    SPECIES[a].valuePerKg - SPECIES[b].valuePerKg,
+)
 
 export const getSpecies = (id: SpeciesId): SpeciesDef => SPECIES[id]
