@@ -93,11 +93,11 @@ Everything on screen, game and menus, is drawn on one grid of **400 × 300 art p
 
 - **Never scale sprites to arbitrary sizes.** One texture pixel = one art pixel; sprites are drawn at scale
   `ART_PX`. Fish use one texture per body length, hooks swap drawings, lines and outlines are one art pixel wide, and
-  a hooked fish wriggles by flipping, not rotating.
+  hooked fish are the one thing that rotates (they fan out on the hook, `hookedPose.ts`).
 - Phaser's canvas is literally 400 × 300 (`pixelArt: true`, `roundPixels: true`); `FishingCamera.ts` forces
   rounding at fractional zoom. Snap scroll and positions with `snapToArt`.
-- **Menus** are DOM sized only in multiples of `var(--px)` (see the header of `src/app/styles.css`). Fonts: Tiny5
-  for body text (only at 8 or 16 art px), Pixelify Sans for titles (16 px and up).
+- **Menus** are DOM sized only in multiples of `var(--px)` (see the header of `src/app/styles.css`). Text is the one thing off the
+  grid: Jersey 20, a finer pixel font, for readability (16 art px, titles 26, HUD panels 11).
 - UI art lives in `src/assets/ui/` as PNGs at 1 image px per art px; replacing one means a file of the **same size**
   (and same slice width for 9-slice images). Sprites are in `src/assets/sprites/`. Exact sizes are in
   [docs/art-spec.md](docs/art-spec.md). Icons are 9×9 pixel strings in `src/app/components/icons.tsx` and hook art
@@ -127,6 +127,9 @@ Village: quests, cosmetics and story triggers are data in `src/game/config/` (`q
 market closing is derived from `stats.deepestM`, not stored. Upgrade tiers with `materials` are Workshop-only. Hats
 and boat paint are baked into the boat sheet by `src/art/boatArt.ts`, shared by Phaser and the Wardrobe preview.
 
+Chests are reeled in like weightless fish and stay shut during a trip (`chests` in the trip result); they are credited with the catch and opened with an
+animation on the results screen.
+
 Hazards and chests live in `src/game/sim/encounters.ts`, fish reactions in `sim/fish.ts`, and what
 they do to the player in `trip.ts`.
 
@@ -138,7 +141,7 @@ for what is). The five zones and five boats already use their story names; the `
 
 ### Controls
 
-Cast: click/tap the water. Steer: pointer or ← → / A D. Sink faster: hold Space, Shift, ↓ or S. Reel in: click/tap
+Cast: click/tap the water. At the depth limit the hook rests (it still steers sideways) until Space or a click. Steer: pointer or ← → / A D. Sink faster: hold Space, Shift, ↓ or S. Reel in: click/tap
 again. Back to village: HUD button or Esc.
 
 ## Docs

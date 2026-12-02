@@ -13,18 +13,12 @@ import {
 } from '../../game/config/shop'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { purchaseUpgrade } from '../../state/playerSlice'
-import {
-  getPurchaseStatus,
-  selectGold,
-  selectMaterials,
-  selectShopTab,
-  selectUpgrades,
-} from '../../state/selectors'
+import { getPurchaseStatus, selectMaterials, selectShopTab, selectUpgrades } from '../../state/selectors'
 import { setShopTab, type ShopTab } from '../../state/uiSlice'
 import { IconCheck, IconLock } from '../components/icons'
 import { RarityTag } from '../components/RarityTag'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { formatGold, formatKg, toCssColor } from '../format'
+import { formatGold, toCssColor } from '../format'
 import { useAppStore } from '../hooks'
 
 const PURCHASE_TOAST_MS = 2500
@@ -48,7 +42,7 @@ function CategoryTabs({ active, workshop }: PlaceProps & { active: ShopTab }) {
 
   // Arrow keys move between tabs (WAI-ARIA tabs pattern, automatic activation).
   const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
     if (step === 0) return
     event.preventDefault()
     const n = SHOP_TABS.length
@@ -58,7 +52,13 @@ function CategoryTabs({ active, workshop }: PlaceProps & { active: ShopTab }) {
   }
 
   return (
-    <div className="tabs" role="tablist" aria-label="Shop sections" onKeyDown={onKeyDown}>
+    <div
+      className="tabs"
+      role="tablist"
+      aria-label="Shop sections"
+      aria-orientation="vertical"
+      onKeyDown={onKeyDown}
+    >
       {SHOP_TABS.map((category) => {
         const selected = category === active
         return (
@@ -77,18 +77,13 @@ function CategoryTabs({ active, workshop }: PlaceProps & { active: ShopTab }) {
             className="tab plank"
             onClick={() => dispatch(setShopTab(category))}
           >
-            {category === 'market' ? (
-              <>
-                <span className="tab__label">Market</span>
-                <span className="tab__level">Prices</span>
-              </>
-            ) : (
-              <>
-                <span className="tab__label">{CATEGORY_INFO[category].label}</span>
-                <span className="tab__level">
-                  Lv {upgrades[category]}/{workshop ? maxLevel(category) : MAX_SHOP_LEVEL}
-                </span>
-              </>
+            <span className="tab__label">
+              {category === 'market' ? 'Market' : CATEGORY_INFO[category].label}
+            </span>
+            {category !== 'market' && (
+              <span className="tab__level">
+                {upgrades[category]}/{workshop ? maxLevel(category) : MAX_SHOP_LEVEL}
+              </span>
             )}
           </button>
         )
@@ -106,7 +101,6 @@ interface TierRowProps {
 
 function TierStatus({ category, tier, level, onBuy }: TierRowProps) {
   const status = useAppSelector((s) => getPurchaseStatus(s, category, level))
-  const gold = useAppSelector(selectGold)
   switch (status) {
     case 'owned':
       return (
@@ -123,26 +117,26 @@ function TierStatus({ category, tier, level, onBuy }: TierRowProps) {
           onClick={() => onBuy(category, level)}
           aria-label={`${tier.materials ? 'Craft' : 'Buy'} ${tier.name} for ${formatGold(tier.cost)}`}
         >
-          {tier.materials ? 'Craft' : 'Buy'}
+          {formatGold(tier.cost)}
         </button>
       )
     case 'tooExpensive':
       return (
-        <button type="button" className="btn btn--block" disabled>
-          Need {formatGold(tier.cost - gold)} more
+        <button type="button" className="btn btn--block btn--cant" disabled>
+          {formatGold(tier.cost)}
         </button>
       )
     case 'needsMaterials':
       return (
-        <button type="button" className="btn btn--block" disabled>
-          Need materials
+        <button type="button" className="btn btn--block btn--cant" disabled>
+          {formatGold(tier.cost)}
         </button>
       )
     case 'locked':
       return (
-        <span className="locked-note locked-note--small">
+        <span className="locked-note" aria-label="Buy the previous tier first">
           <IconLock />
-          <span>Buy the previous tier first</span>
+          <span>{formatGold(tier.cost)}</span>
         </span>
       )
   }
@@ -155,20 +149,15 @@ const describeNeeds = (needed: MaterialCounts, held: MaterialCounts): string =>
     .join(', ')
 
 function TierRow(props: TierRowProps) {
-  const { category, tier, level } = props
+  const { category, tier } = props
   const held = useAppSelector(selectMaterials)
   return (
     <li className="tier plank">
-      <span className="tier__level" aria-label={`Level ${level}`}>
-        {level}
-      </span>
       <div className="tier__text">
         <h3 className="tier__name">{tier.name}</h3>
-        <p className="tier__desc">{tier.description}</p>
         <p className="tier__bonus">{describeTierBonus(category, tier)}</p>
-        {tier.materials && <p className="tier__desc">Needs {describeNeeds(tier.materials, held)}</p>}
+        {tier.materials && <p className="tier__needs">Needs {describeNeeds(tier.materials, held)}</p>}
       </div>
-      <p className="tier__cost">{tier.cost === 0 ? 'Free' : formatGold(tier.cost)}</p>
       <div className="tier__status">
         <TierStatus {...props} />
       </div>
@@ -188,34 +177,27 @@ function usePurchaseToast() {
 }
 
 /** What the buyer pays for each species. Read-only: fish are sold automatically when a trip ends. */
-function MarketPanel({ workshop }: PlaceProps) {
+function MarketPanel() {
   return (
-    <>
-      <p className="shop-panel__summary">
-        {workshop ? 'Barnacle' : 'Linus'} buys your whole catch when you return. Rarer fish pay more.
-      </p>
-      <ul className="tier-list">
-        {SPECIES_BY_RARITY.map((id) => {
-          const species = SPECIES[id]
-          return (
-            <li key={id} className="market-row plank">
-              <span className="swatch" style={{ backgroundColor: toCssColor(species.color) }} />
-              <span className="market-row__name">{species.name}</span>
-              <RarityTag rarity={species.rarity} />
-              <span className="market-row__weight">up to {formatKg(species.maxWeightKg)}</span>
-              <span className="market-row__price">{formatGold(species.valuePerKg)}/kg</span>
-            </li>
-          )
-        })}
-      </ul>
-    </>
+    <ul className="tier-list">
+      {SPECIES_BY_RARITY.map((id) => {
+        const species = SPECIES[id]
+        return (
+          <li key={id} className="market-row plank">
+            <span className="swatch" style={{ backgroundColor: toCssColor(species.color) }} />
+            <span className="market-row__name">{species.name}</span>
+            <RarityTag rarity={species.rarity} />
+            <span className="market-row__price">{formatGold(species.valuePerKg)}/kg</span>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
 function UpgradePanel({ category, workshop }: PlaceProps & { category: UpgradeCategory }) {
   const dispatch = useAppDispatch()
   const store = useAppStore()
-  const level = useAppSelector((s) => s.player.upgrades[category])
   const tiers = UPGRADES[category].filter((tier) => workshop || !tier.materials)
   const [toast, showToast] = usePurchaseToast()
 
@@ -230,9 +212,6 @@ function UpgradePanel({ category, workshop }: PlaceProps & { category: UpgradeCa
 
   return (
     <>
-      <p className="shop-panel__summary">
-        {CATEGORY_INFO[category].statLabel}: level {level} of {tiers.length}
-      </p>
       <ul className="tier-list">
         {tiers.map((tier, i) => (
           <TierRow key={tier.name} category={category} tier={tier} level={i + 1} onBuy={buy} />
@@ -255,13 +234,11 @@ export function ShopScreen({ workshop = false }: Partial<PlaceProps>) {
   return (
     <section className="screen screen--menu" aria-labelledby="shop-title">
       <ScreenHeader id="shop-title" title={workshop ? 'Workshop' : 'Shop'} />
-      <CategoryTabs active={tab} workshop={workshop} />
-      <div className="shop-panel" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'market' ? (
-          <MarketPanel workshop={workshop} />
-        ) : (
-          <UpgradePanel category={tab} workshop={workshop} />
-        )}
+      <div className="shop">
+        <CategoryTabs active={tab} workshop={workshop} />
+        <div className="shop-panel" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+          {tab === 'market' ? <MarketPanel /> : <UpgradePanel category={tab} workshop={workshop} />}
+        </div>
       </div>
     </section>
   )

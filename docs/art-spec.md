@@ -48,32 +48,25 @@ length.
 Hats and boat paint are pixel strings and palettes in `src/art/boatArt.ts`. If the boat art changes, update the head
 positions, hull rows and plank colours there too.
 
-Hazards and chests are placeholder pixel strings in `ENCOUNTER_ART` (`src/phaser/encounterArt.ts`). The species added
+The treasure chest (closed and open, 30 art px wide) is in `src/art/chestArt.ts`. Hazards are placeholder pixel strings in `ENCOUNTER_ART` (`src/phaser/encounterArt.ts`). The species added
 in Phase 2 are not in the table above yet; see `SPECIES` for their lengths.
 
 The hooks are generated from the pixel strings in `HOOK_ART` (`src/phaser/assets.ts`), so you can edit them in place.
 
 ## Menu art (`src/assets/ui/`)
 
-| File                                  | Size       | How it's used                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `planks.png`                          | 128×40     | Tiling background of every pale plank panel, button and card. **Text sits on it:** keep the grain faint and low-contrast (charcoal text needs ≥ 4.5:1 against every pixel's colour).                                                                                                                                                                                          |
-| `wall.png`                            | 128×48     | Tiling dark plank wall behind the shop, fishing grounds and results screens. Must tile seamlessly in both directions.                                                                                                                                                                                                                                                         |
-| `frame.png`                           | 24×24      | 9-slice frame around big panels (title sign, logbook, results). **Slice = 6 px** on every side. The centre must be transparent (the planks show through). Edge pieces repeat, so keep them uniform along their length or periodic in 12 px.                                                                                                                                   |
-| `scribble-0.png` … `scribble-2.png`   | 32×32 each | 9-slice charcoal box drawn around hovered, focused and primary controls. **Slice = 10 px**; the strokes should sit about 3–5 px in from the outside edge (the box is drawn 5 px outside the control). The three files cycle about 5 times a second for a "boiling" hand-drawn look, so draw the same box three times with small differences. Edge middles repeat every 12 px. |
-| `underline-0.png` … `underline-2.png` | 24×4 each  | Charcoal underline under panel titles (repeats horizontally). Only `-0` is used today.                                                                                                                                                                                                                                                                                        |
-| `hatch.png`                           | 4×4        | Diagonal charcoal hatching laid over meter fills.                                                                                                                                                                                                                                                                                                                             |
-| `grain.png`                           | 16×16      | Light specks clipped into the big charcoal titles so the letters look rubbed on. Mostly transparent.                                                                                                                                                                                                                                                                          |
-| `village.png`                         | 400×300    | Full-screen village backdrop behind the village menu. The upper-left and centre are mostly covered by signs; the horizon (around y = 130) and the bottom third stay visible.                                                                                                                                                                                                  |
+| File                                  | Size      | How it's used                                                                                                                                                                                                                               |
+| ------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `planks.png`                          | 128×40    | Tiling background of every pale plank panel, button and card. **Text sits on it:** keep the grain faint and low-contrast (charcoal text needs ≥ 4.5:1 against every pixel's colour).                                                        |
+| `wall.png`                            | 128×48    | Tiling dark plank wall behind the shop, fishing grounds and results screens. Must tile seamlessly in both directions.                                                                                                                       |
+| `frame.png`                           | 24×24     | 9-slice frame around big panels (title sign, logbook, results). **Slice = 6 px** on every side. The centre must be transparent (the planks show through). Edge pieces repeat, so keep them uniform along their length or periodic in 12 px. |
+| `underline-0.png` … `underline-2.png` | 24×4 each | Charcoal underline under panel titles (repeats horizontally). Only `-0` is used today.                                                                                                                                                      |
+| `hatch.png`                           | 4×4       | Diagonal charcoal hatching laid over meter fills.                                                                                                                                                                                           |
+| `village.png`                         | 400×300   | Full-screen village backdrop behind the village menu. The upper-left and centre are mostly covered by signs; the horizon (around y = 130) and the bottom third stay visible.                                                                |
 
 Icons are 9×9 pixel strings in [`src/app/components/icons.tsx`](../src/app/components/icons.tsx). Edit them there.
 
 ## Fonts
 
-- **Tiny5** (body text, OFL): an exact pixel font with an 8 px em. Only use it at 8 or 16 art px.
-- **Pixelify Sans Bold** (titles, OFL): has the rougher, hand-drawn feel, but its outlines aren't snapped to a pixel
-  grid, so its edges are slightly soft at small sizes. Only use it at 16 px and up.
-
-A custom hand-scribbled pixel font would suit the charcoal theme best. If you make one, draw it on a grid (cap
-height 5–7 px), export it as a font file, and swap the `--font-body` / `--font-display` variables in
-`styles.css`.
+Text uses **Jersey 20** (OFL, bundled from `@fontsource/jersey-20`), a pixel font finer than the art grid so it stays
+readable: 16 art px in menus, 26 for titles, 11 in the HUD panels. To change it, swap `--font-body` in `styles.css`.

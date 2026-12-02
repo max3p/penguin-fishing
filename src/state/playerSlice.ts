@@ -89,6 +89,7 @@ const playerSlice = createSlice({
         state.gold += trip.totalValue
         state.lastTrip = trip
         addMaterials(state, trip.loot)
+        for (const id of trip.chests) addMaterials(state, { [id]: 1 })
         const deepest = state.stats.deepestM[trip.areaId] ?? 0
         if (trip.maxDepthM > deepest) state.stats.deepestM[trip.areaId] = trip.maxDepthM
         const { boatLevel } = deriveLoadout(state.upgrades)
@@ -113,9 +114,10 @@ const playerSlice = createSlice({
         {
           endedAt = Date.now(),
           loot = {},
+          chests = [],
           lineBroken = false,
           maxDepthM = 0,
-        }: Partial<Pick<TripResult, 'endedAt' | 'loot' | 'lineBroken' | 'maxDepthM'>> = {},
+        }: Partial<Pick<TripResult, 'endedAt' | 'loot' | 'chests' | 'lineBroken' | 'maxDepthM'>> = {},
       ) {
         const payload: TripResult = {
           areaId,
@@ -124,6 +126,7 @@ const playerSlice = createSlice({
           totalWeightKg: round2(fish.reduce((sum, f) => sum + f.weightKg, 0)),
           endedAt,
           loot,
+          chests,
           lineBroken,
           maxDepthM,
         }

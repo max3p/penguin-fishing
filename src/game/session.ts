@@ -13,6 +13,7 @@ export class FishingSession {
   private readonly caught: CaughtFish[] = []
   private nextIndex = 0
   private readonly found: MaterialCounts = {}
+  private readonly foundChests: MaterialId[] = []
   private _lineHp: number
   private graceMs = 0
 
@@ -55,6 +56,13 @@ export class FishingSession {
   }
   addLoot(material: MaterialId): void {
     this.found[material] = (this.found[material] ?? 0) + 1
+  }
+  /** What each chest hauled aboard holds. They stay shut until the trip is over. */
+  get chests(): readonly MaterialId[] {
+    return this.foundChests
+  }
+  addChest(contents: MaterialId): void {
+    this.foundChests.push(contents)
   }
   get lineHp(): number {
     return this._lineHp

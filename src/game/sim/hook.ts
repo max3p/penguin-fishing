@@ -125,14 +125,14 @@ class Hook implements HookModel {
   }
 
   reel(): void {
-    if (this._phase === 'casting' || this._phase === 'falling') this.startReel()
+    if (this._phase === 'casting' || this._phase === 'falling' || this._phase === 'resting') this.startReel()
   }
 
   attachFish(fishId: number): boolean {
-    if (this._phase !== 'falling' && this._phase !== 'reeling') return false
+    if (this._phase !== 'falling' && this._phase !== 'resting' && this._phase !== 'reeling') return false
     if (this._hookedFishIds.length >= this.fishCapacity) return false
     this._hookedFishIds.push(fishId)
-    if (this._phase === 'falling') this.startReel()
+    if (this._phase !== 'reeling') this.startReel()
     return true
   }
 
@@ -150,6 +150,9 @@ class Hook implements HookModel {
         break
       case 'falling':
         this.stepFall(dt, input, world, events)
+        break
+      case 'resting':
+        this.stepRest(dt, input, world)
         break
       case 'reeling':
         this.stepReel(dt, input, world, events)
@@ -235,9 +238,21 @@ class Hook implements HookModel {
     if (y - WATER_LEVEL_Y >= world.depthLimitPx) {
       this._y = WATER_LEVEL_Y + world.depthLimitPx
       this._x = world.clampX(this._x, this._y, this.sizePx / 2)
+      this._vx = 0
+      this._vy = 0
+      this._phase = 'resting'
       events.push({ type: 'depthLimitReached' })
-      this.startReel()
     }
+  }
+
+  /** Stuck at the depth limit until reel(), but free to move sideways. */
+  private stepRest(dt: number, input: HookInput, world: WorldModel): void {
+    const { springStrength, dampingPer60, maxVelocityX } = TUNING.hook
+    const pull = input.steer ? (input.steer.x - this._x) * springStrength * dt : 0
+    const vx = clamp((this._vx + pull) * dampingPer60 ** (dt * 60), -maxVelocityX, maxVelocityX)
+    const x = this._x + vx * dt
+    this._x = world.clampX(x, this._y, this.sizePx / 2)
+    this._vx = this._x === x ? vx : 0
   }
 
   private stepReel(dt: number, input: HookInput, world: WorldModel, events: HookEvent[]): void {

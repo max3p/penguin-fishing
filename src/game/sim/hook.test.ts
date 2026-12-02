@@ -203,18 +203,32 @@ describe('hook: falling physics', () => {
 })
 
 describe('hook: depth limit and reel', () => {
-  it('reaching the depth limit reels in and ends ready at the rod tip', () => {
+  it('rests at the depth limit until reeled in, then ends ready at the rod tip', () => {
     const world = createWorld(AREAS.frostbite_bay, 40)
     const hook = createHook({ castRangePx: 200, sizePx: 10 }, TIP)
     hook.cast(400, 200, world)
-    const all = stepUntil(hook, world, () => hook.phase === 'reeling', { steer: null, fastSink: true }).events
+    const all = stepUntil(hook, world, () => hook.phase === 'resting', { steer: null, fastSink: true }).events
     expect(all).toEqual([{ type: 'castLanded' }, { type: 'depthLimitReached' }])
     expect(hook.y).toBe(WATER_LEVEL_Y + world.depthLimitPx)
+    expect(stepN(hook, world, 300, { steer: { x: 0, y: 50 }, fastSink: true })).toEqual([])
+    expect(hook.y).toBe(WATER_LEVEL_Y + world.depthLimitPx)
+    const { left } = world.wallsAt(hook.y)
+    expect(hook.x - 5).toBeCloseTo(left, 0) // steered into the left wall
+    hook.reel()
     // The boat bobs during the reel: the hook must end at the *current* rod tip.
     hook.setRodTip(405, TIP.y + 4)
     const rest = stepUntil(hook, world, () => hook.phase === 'ready').events
     expect(rest).toEqual([{ type: 'reelComplete', fishIds: [] }])
     expect([hook.x, hook.y]).toEqual([405, TIP.y + 4])
+  })
+
+  it('can catch while resting at the depth limit', () => {
+    const world = createWorld(AREAS.frostbite_bay, 40)
+    const hook = createHook({ castRangePx: 200, sizePx: 10 }, TIP)
+    hook.cast(400, 200, world)
+    stepUntil(hook, world, () => hook.phase === 'resting')
+    expect(hook.attachFish(1)).toBe(true)
+    expect(hook.phase).toBe('reeling')
   })
 
   it('casts are clamped to the depth limit', () => {

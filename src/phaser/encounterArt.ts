@@ -1,3 +1,4 @@
+import { CHEST_CLOSED, CHEST_COLORS } from '../art/chestArt'
 import type { EncounterKind } from '../game/config/areas'
 
 /** Pixel drawings (one character per art px) for hazards and chests; generated into textures on first use. */
@@ -10,9 +11,7 @@ export const ENCOUNTER_COLORS: Readonly<Record<string, string>> = {
   i: '#cfeaf7',
   w: '#ffffff',
   b: '#8fbfdc',
-  o: '#8a5d38',
-  d: '#6a4428',
-  g: '#ffd46b',
+  ...CHEST_COLORS,
 }
 
 const ice = (): string[] => {
@@ -50,18 +49,5 @@ export const ENCOUNTER_ART: Readonly<Record<SpriteKind, readonly string[]>> = {
     '....p...p....',
   ],
   ice: ice(),
-  chest: [
-    '..kkkkkkkkkkk..',
-    '.koooooooooook.',
-    'koooooooooooook',
-    'koooookkkoooook',
-    'kggggkgggkggggk',
-    'kkkkkkgggkkkkkk',
-    'kddddkkkkkddddk',
-    'kdddddddddddddk',
-    'kdddddddddddddk',
-    'kgggggggggggggk',
-    'kdddddddddddddk',
-    '.kkkkkkkkkkkkk.',
-  ],
+  chest: CHEST_CLOSED,
 }

@@ -11,6 +11,8 @@ const CURRENT = { color: 0xd6f0ff, alpha: 0.35, speedPx: 160, rows: 6, dashPx: 4
 export class EncounterView {
   private readonly scene: Phaser.Scene
   private readonly sprites = new Map<number, Phaser.GameObjects.Image>()
+  private readonly hooked = new Map<number, Phaser.GameObjects.Image>()
+  private readonly drawnHooked = new Set<number>()
   private readonly streaks: Phaser.GameObjects.Graphics
   private readonly seen = new Set<number>()
 
@@ -19,7 +21,14 @@ export class EncounterView {
     this.streaks = scene.add.graphics().setDepth(Layer.Current)
   }
 
+  /** Draw everything in the water, dropping the sprites of whatever is gone. Call before drawHooked(). */
   update(encounters: Iterable<Encounter>, alpha: number, timeS: number): void {
+    for (const [id, sprite] of this.hooked) {
+      if (this.drawnHooked.has(id)) continue
+      sprite.destroy()
+      this.hooked.delete(id)
+    }
+    this.drawnHooked.clear()
     this.seen.clear()
     this.streaks.clear().fillStyle(CURRENT.color, CURRENT.alpha)
     for (const e of encounters) {
@@ -42,7 +51,23 @@ export class EncounterView {
     }
   }
 
+  /** Draw a chest hanging from the hook. */
+  drawHooked(chest: Encounter, x: number, y: number, rotation: number): void {
+    let sprite = this.hooked.get(chest.id)
+    if (!sprite) {
+      sprite = this.scene.add
+        .image(0, 0, texture(this.scene, 'chest'))
+        .setScale(ART_PX)
+        .setDepth(Layer.HookedFish)
+      this.hooked.set(chest.id, sprite)
+    }
+    this.drawnHooked.add(chest.id)
+    sprite.setPosition(x, y).setRotation(rotation)
+  }
+
   destroy(): void {
+    for (const sprite of this.hooked.values()) sprite.destroy()
+    this.hooked.clear()
     for (const sprite of this.sprites.values()) sprite.destroy()
     this.sprites.clear()
     this.streaks.destroy()

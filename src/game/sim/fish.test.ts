@@ -140,17 +140,17 @@ describe('fish population: spawning', () => {
   })
 
   it('species mix within a depth band matches the rule weights', () => {
-    // Frostbite Bay, 85..115 m: whiting 4, cod 3, haddock 2, flounder 2, icefish 1.
+    // Frostbite Bay, 250..280 m: whiting 4, cod 3, haddock 2, flounder 2, icefish 1.
     const area = AREAS.frostbite_bay
     const world = createWorld(area, area.depthLimitM)
     const counts: Record<string, number> = {}
     let n = 0
     for (let seed = 0; seed < 600; seed++) {
       const pop = createFishPopulation(area, seed)
-      pop.update(0, world, viewAt(toPx(100) - VIEW_H / 2), null)
+      pop.update(0, world, viewAt(toPx(265) - VIEW_H / 2), null)
       for (const f of pop.fish.values()) {
         const depthM = toMeters(f.y - WATER_LEVEL_Y)
-        if (depthM < 85 || depthM > 115) continue
+        if (depthM < 250 || depthM > 280) continue
         counts[f.species] = (counts[f.species] ?? 0) + 1
         n++
       }

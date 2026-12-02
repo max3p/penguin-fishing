@@ -43,6 +43,11 @@ describe('areas', () => {
   })
 })
 
+it('the first line does not reach the bottom of any zone', () => {
+  for (const id of AREA_ORDER)
+    expect(deriveLoadout(DEFAULT_UPGRADES).lineDepthM).toBeLessThan(AREAS[id].depthLimitM)
+})
+
 describe('sub-zones', () => {
   it.each(AREA_ORDER)('%s: bands start at the surface and run strictly deeper, inside the area', (id) => {
     const { subZones, depthLimitM } = AREAS[id]
@@ -63,12 +68,12 @@ describe('sub-zones', () => {
   })
 
   it('look up the band for a depth', () => {
-    const area = AREAS.frostbite_bay // 0, 40, 90
+    const area = AREAS.frostbite_bay // [0, 110, 240]
     expect(subZoneIndexAt(area, 0)).toBe(0)
-    expect(subZoneIndexAt(area, 39.9)).toBe(0)
-    expect(subZoneIndexAt(area, 40)).toBe(1)
-    expect(subZoneIndexAt(area, 89)).toBe(1)
-    expect(subZoneIndexAt(area, 90)).toBe(2)
+    expect(subZoneIndexAt(area, 109.9)).toBe(0)
+    expect(subZoneIndexAt(area, 110)).toBe(1)
+    expect(subZoneIndexAt(area, 239)).toBe(1)
+    expect(subZoneIndexAt(area, 240)).toBe(2)
     expect(subZoneAt(area, 9999)).toBe(area.subZones[2])
     expect(subZoneIndexAt(area, -5)).toBe(0)
   })

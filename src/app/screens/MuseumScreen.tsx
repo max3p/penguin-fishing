@@ -34,7 +34,7 @@ function FishHall() {
                 <span>{best === undefined ? '???' : species.name}</span>
                 <RarityTag rarity={species.rarity} />
               </span>
-              <span>{best === undefined ? 'Not caught yet' : `Record ${formatKg(best)}`}</span>
+              <span>{best === undefined ? 'Not caught yet' : formatKg(best)}</span>
             </li>
           )
         })}

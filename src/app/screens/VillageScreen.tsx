@@ -16,26 +16,19 @@ import { formatGold, formatInt } from '../format'
 interface MenuItemProps {
   icon: ReactNode
   label: string
-  hint: string
+  /** Short status, only when there is something to say. */
+  hint?: string
   onClick?: () => void
-  primary?: boolean
-  autoFocus?: boolean
 }
 
-function MenuItem({ icon, label, hint, onClick, primary, autoFocus }: MenuItemProps) {
+function MenuItem({ icon, label, hint, onClick }: MenuItemProps) {
   const disabled = !onClick
   return (
     <li>
-      <button
-        type="button"
-        className={`menu-item plank${primary ? ' menu-item--primary' : ''}`}
-        onClick={onClick}
-        disabled={disabled}
-        autoFocus={autoFocus}
-      >
+      <button type="button" className="menu-item plank" onClick={onClick} disabled={disabled}>
         <span className="menu-item__icon">{icon}</span>
         <span className="menu-item__label">{label}</span>
-        <span className={disabled ? 'tag' : 'menu-item__hint'}>{hint}</span>
+        {hint && <span className="menu-item__hint">{hint}</span>}
       </button>
     </li>
   )
@@ -44,22 +37,29 @@ function MenuItem({ icon, label, hint, onClick, primary, autoFocus }: MenuItemPr
 function StatsPanel() {
   const stats = useAppSelector(selectStats)
   const materials = useAppSelector(selectMaterials)
+  const boatName = useAppSelector(selectBoatName).trim()
   return (
     <section className="panel stats" aria-labelledby="stats-title">
       <h2 id="stats-title" className="panel__title">
         Logbook
       </h2>
       <dl className="stats__list">
+        {boatName && (
+          <div>
+            <dt>Boat</dt>
+            <dd>{boatName}</dd>
+          </div>
+        )}
         <div>
           <dt>Trips</dt>
           <dd>{formatInt(stats.tripsCompleted)}</dd>
         </div>
         <div>
-          <dt>Fish caught</dt>
+          <dt>Fish</dt>
           <dd>{formatInt(stats.fishCaught)}</dd>
         </div>
         <div>
-          <dt>Total earned</dt>
+          <dt>Earned</dt>
           <dd className="text-gold">{formatGold(stats.totalEarned)}</dd>
         </div>
         {MATERIAL_IDS.filter((id) => materials[id]).map((id) => (
@@ -76,7 +76,6 @@ function StatsPanel() {
 export function VillageScreen() {
   const dispatch = useAppDispatch()
   const closed = useAppSelector(selectMarketClosed)
-  const boatName = useAppSelector(selectBoatName).trim()
   const rewards = useAppSelector(selectQuests).filter((q) => q.status === 'ready').length
   return (
     <section className="screen screen--village" aria-labelledby="village-title">
@@ -85,11 +84,6 @@ export function VillageScreen() {
           <h1 id="village-title" className="village__title charcoal">
             Frostbite Bay
           </h1>
-          <p className="village__tagline">
-            {closed
-              ? "Market's closed. Try the hulk at the edge of the bay."
-              : 'A small fishing village at the edge of the ice.'}
-          </p>
         </div>
         <GoldBadge />
       </header>
@@ -99,41 +93,31 @@ export function VillageScreen() {
             <MenuItem
               icon={<IconBoat />}
               label="Go Fishing"
-              hint={boatName ? `Aboard the ${boatName}` : 'Pick a fishing ground'}
-              primary
-              autoFocus
               onClick={() => dispatch(navigate('areaSelect'))}
             />
             <MenuItem
               icon={<IconBag />}
               label="Shop"
-              hint={closed ? 'Closed for business' : 'Upgrade your gear'}
+              hint={closed ? 'Closed' : undefined}
               onClick={closed ? undefined : () => dispatch(navigate('shop'))}
             />
             <MenuItem
               icon={<IconWrench />}
               label="Workshop"
-              hint={closed ? 'Buy and craft gear' : 'Nobody answers'}
               onClick={closed ? () => dispatch(navigate('workshop')) : undefined}
             />
             <MenuItem
               icon={<IconMuseum />}
               label="Fish Museum"
-              hint="Your trophies"
               onClick={() => dispatch(navigate('museum'))}
             />
             <MenuItem
               icon={<IconQuest />}
               label="Villagers"
-              hint={rewards > 0 ? `${rewards} reward${rewards > 1 ? 's' : ''} ready!` : 'Side quests'}
+              hint={rewards > 0 ? `${rewards} ready!` : undefined}
               onClick={() => dispatch(navigate('villagers'))}
             />
-            <MenuItem
-              icon={<IconHat />}
-              label="Wardrobe"
-              hint="Hats, paint and name"
-              onClick={() => dispatch(navigate('wardrobe'))}
-            />
+            <MenuItem icon={<IconHat />} label="Wardrobe" onClick={() => dispatch(navigate('wardrobe'))} />
           </ul>
         </nav>
         <StatsPanel />

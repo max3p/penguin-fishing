@@ -7,9 +7,9 @@ import {
   type Look,
 } from '../game/config/cosmetics'
 import { getQuest, QUEST_IDS, type QuestLog } from '../game/config/quests'
-import type { DeepestDepths } from '../game/config/story'
+import { MARKET_CLOSES_AT, type DeepestDepths } from '../game/config/story'
 import { SPECIES, type SpeciesId } from '../game/config/species'
-import { MATERIAL_IDS, type MaterialCounts } from '../game/config/materials'
+import { MATERIAL_IDS, type MaterialCounts, type MaterialId } from '../game/config/materials'
 import type { CaughtFish, TripResult, UpgradeLevels } from '../game/types'
 import { UPGRADE_CATEGORIES } from '../game/config/shop'
 import { DEFAULT_UPGRADES, isValidUpgradeLevels, ownedBaits } from '../game/loadout'
@@ -18,7 +18,7 @@ import type { PlayerState } from './playerSlice'
 export const SAVE_KEY = 'penguin-fishing/save'
 /** An unreadable or newer save is kept here instead of being overwritten by the fresh game. */
 export const BACKUP_KEY = `${SAVE_KEY}/backup`
-export const SAVE_VERSION = 3
+export const SAVE_VERSION = 4
 
 interface SaveFile {
   version: typeof SAVE_VERSION
@@ -62,6 +62,8 @@ function parseDeepest(raw: unknown): DeepestDepths {
 
 const numberOr0 = (v: unknown): number => (isFiniteNonNeg(v) ? v : 0)
 
+const isMaterialId = (v: unknown): v is MaterialId => MATERIAL_IDS.some((id) => id === v)
+
 const isSpeciesId = (v: unknown): v is SpeciesId =>
   typeof v === 'string' && Object.prototype.hasOwnProperty.call(SPECIES, v)
 
@@ -82,6 +84,7 @@ function parseTrip(raw: unknown): TripResult | null {
     totalWeightKg: numberOr0(t.totalWeightKg),
     endedAt: numberOr0(t.endedAt),
     loot: parseMaterials(t.loot),
+    chests: Array.isArray(t.chests) ? t.chests.filter(isMaterialId) : [],
     lineBroken: t.lineBroken === true,
     maxDepthM: numberOr0(t.maxDepthM),
   }
@@ -100,6 +103,17 @@ function migrateV1(raw: unknown): unknown {
   const p = asRecord(raw)
   if (typeof p.upgrades !== 'object' || p.upgrades === null) return raw
   return { ...p, upgrades: { ...DEFAULT_UPGRADES, ...p.upgrades } }
+}
+
+/** v3 -> v4 made the zones deeper. The market used to close at 450 m of the Deep Ocean: keep it closed. */
+function migrateV3(raw: unknown): unknown {
+  const p = asRecord(raw)
+  const stats = asRecord(p.stats)
+  const deepestM = asRecord(stats.deepestM)
+  const { area, depthM } = MARKET_CLOSES_AT
+  const deepest = deepestM[area]
+  if (!isFiniteNonNeg(deepest) || deepest < 450) return raw
+  return { ...p, stats: { ...stats, deepestM: { ...deepestM, [area]: Math.max(deepest, depthM) } } }
 }
 
 /** Validate & normalise an untrusted player object; returns undefined if unusable. */
@@ -140,8 +154,10 @@ export function migrateSave(raw: unknown): PlayerState | undefined {
   const { version, player } = asRecord(raw)
   switch (version) {
     case 1:
-      return parsePlayer(migrateV1(player))
+      return parsePlayer(migrateV3(migrateV1(player)))
     case 2: // v3 only added fields, which parsePlayer defaults
+    case 3:
+      return parsePlayer(migrateV3(player))
     case SAVE_VERSION:
       return parsePlayer(player)
     default:

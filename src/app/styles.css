@@ -8,12 +8,10 @@
  * sizes (percentages for layout are fine).
  *
  * LOOK: penguin-scribbled charcoal on wooden planks. Panels are pale planks in a dark nailed frame, the
- * menu screens sit on a dark plank wall, and hovered / primary controls get a hand-drawn charcoal box that
- * "boils" (cycles through three scribble drawings). The art lives in src/assets/ui (see docs/art-spec.md).
+ * menu screens sit on a dark plank wall, and the hovered control gets a plain, static frame. The art lives in src/assets/ui (see docs/art-spec.md).
  *
- * FONTS: Tiny5 (body) is drawn on an exact pixel grid with an 8 px em: use it at 8 or 16 art px with
- * line heights that keep the baseline on the grid (11/9 for 8 px, 20/18 for 16 px). Pixelify Sans
- * (display) is used for titles at 16 / 24 art px.
+ * FONT: Jersey 20, a pixel font finer than the art grid so it stays readable: 16 art px in menus, 26 for titles,
+ * 11 in the HUD panels and debug panel. It has one weight.
  */
 
 /* ---------------------------------------------------------------- tokens */
@@ -21,8 +19,7 @@
   color-scheme: dark;
   --px: 2px; /* overwritten on .stage by App */
 
-  --font-body: 'Tiny5', ui-monospace, monospace;
-  --font-display: 'Pixelify Sans', 'Tiny5', ui-monospace, monospace;
+  --font-body: 'Jersey 20', system-ui, sans-serif;
 
   /* Charcoal and inks (for text on the pale planks; all >= 4.5:1 on --c-plank) */
   --c-charcoal: #231c1a;
@@ -64,7 +61,6 @@
   --img-wall: url('../assets/ui/wall.png');
   --img-frame: url('../assets/ui/frame.png');
   --img-hatch: url('../assets/ui/hatch.png');
-  --img-grain: url('../assets/ui/grain.png');
   --img-village: url('../assets/ui/village.png');
   --img-underline: url('../assets/ui/underline-0.png');
 }
@@ -139,7 +135,14 @@ button {
   background: var(--c-abyss);
 }
 
+.stage :is(h1, h2, h3) {
+  font-weight: 400;
+}
+
 .stage {
+  font-family: var(--font-body);
+  font-synthesis: none;
+  font-weight: 400;
   position: absolute; /* left/top set by App, on whole device pixels */
   width: calc(400 * var(--px));
   height: calc(300 * var(--px));
@@ -148,13 +151,8 @@ button {
   user-select: none;
   /* Inherited: every background, border-image and <img> inside is scaled with hard pixel edges. */
   image-rendering: pixelated;
-  font-family: var(--font-body);
-  font-size: calc(8 * var(--px));
-  line-height: calc(11 * var(--px));
-  font-synthesis: none;
-  /* Pixelify Sans's "fi" ligature reads as "A" ("Start Ashing"). */
-  font-variant-ligatures: none;
-  -webkit-font-smoothing: none;
+  font-size: calc(16 * var(--px));
+  line-height: calc(18 * var(--px));
 }
 
 .game-canvas {
@@ -175,19 +173,9 @@ button {
 }
 
 /* ------------------------------------------------------------ text styles */
-.display {
-  font-family: var(--font-display);
-  font-weight: 700;
-}
 
-/* Charcoal rubbed onto wood: the letters are clipped out of a charcoal fill sprinkled with lighter grain. */
 .charcoal {
-  color: transparent;
-  background:
-    var(--img-grain) 0 0 / calc(16 * var(--px)) calc(16 * var(--px)) repeat,
-    var(--c-charcoal);
-  -webkit-background-clip: text;
-  background-clip: text;
+  color: var(--c-charcoal);
 }
 
 /* Chalk on the dark wall: off-white with a 1 px charcoal drop shadow. */
@@ -220,51 +208,17 @@ button {
   padding-bottom: calc(4 * var(--px));
   /* A scribbled charcoal underline. */
   background: var(--img-underline) 0 100% / calc(24 * var(--px)) calc(4 * var(--px)) repeat-x;
-  font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: calc(16 * var(--px));
   line-height: calc(16 * var(--px));
 }
 
-/* --------------------------------------------------- the charcoal scribble */
-/*
- * A hand-drawn charcoal box drawn just outside every control (9-slice, 10 px slices with the strokes 3–4 px
- * in). It shows on hover / keyboard focus, and permanently on primary actions and the selected tab. It
- * "boils": three slightly different drawings cycle a few times a second, like an animated sketch.
- */
-:is(.btn, .menu-item, .tab) {
-  position: relative;
-}
-
-:is(.btn, .menu-item, .tab)::after {
-  content: '';
-  position: absolute;
-  inset: calc(-5 * var(--px));
-  border: calc(10 * var(--px)) solid transparent;
-  border-image: url('../assets/ui/scribble-0.png') 10 / calc(10 * var(--px)) repeat;
-  pointer-events: none;
-  opacity: 0;
-}
-
-:is(.btn, .menu-item, .tab):hover:not(:disabled)::after,
-:is(.btn, .menu-item, .tab):focus-visible::after,
-.btn--primary::after,
-.menu-item--primary::after,
-.tab[aria-selected='true']::after {
-  opacity: 1;
-  animation: boil 0.6s infinite;
-}
-
-@keyframes boil {
-  0% {
-    border-image-source: url('../assets/ui/scribble-0.png');
-  }
-  33.3% {
-    border-image-source: url('../assets/ui/scribble-1.png');
-  }
-  66.6% {
-    border-image-source: url('../assets/ui/scribble-2.png');
-  }
+/* ------------------------------------------------------------- highlight */
+/* One clean, still frame on whatever the mouse (or keyboard focus) is on; nothing is highlighted by default. */
+:is(.btn, .menu-item, .tab):hover:not(:disabled),
+:is(.btn, .menu-item, .tab):focus-visible {
+  outline: calc(2 * var(--px)) solid var(--c-focus);
+  outline-offset: 0;
 }
 
 /* --------------------------------------------------------------- screens */
@@ -301,9 +255,8 @@ button {
 }
 
 .screen-title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: calc(24 * var(--px));
+  font-weight: 400;
+  font-size: calc(26 * var(--px));
   line-height: calc(24 * var(--px));
 }
 
@@ -346,13 +299,12 @@ button {
   color: var(--c-muted);
 }
 
-/* Primary actions are circled in charcoal all the time (and the label is bolder). */
 .btn--primary {
   white-space: nowrap;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: calc(16 * var(--px));
-  line-height: calc(11 * var(--px));
+}
+
+.btn--cant:disabled {
+  color: var(--c-danger);
 }
 
 .btn--hud {
@@ -372,6 +324,7 @@ button {
 }
 
 .btn--small {
+  font-size: calc(11 * var(--px));
   min-height: 0;
   padding: var(--px) calc(4 * var(--px)) calc(2 * var(--px));
 }
@@ -386,20 +339,11 @@ button {
   color: var(--c-success);
 }
 
-.tag {
-  color: var(--c-muted);
-  white-space: nowrap;
-}
-
 .locked-note {
   display: inline-flex;
   align-items: center;
   gap: calc(3 * var(--px));
   color: var(--c-muted);
-}
-
-.locked-note--small {
-  line-height: calc(9 * var(--px));
 }
 
 .rarity--common {
@@ -471,19 +415,14 @@ button {
 }
 
 .village__title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: calc(24 * var(--px));
+  font-weight: 400;
+  font-size: calc(26 * var(--px));
   line-height: calc(26 * var(--px));
-}
-
-.village__tagline {
-  color: var(--c-muted);
 }
 
 .village__body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(124 * var(--px));
+  grid-template-columns: minmax(0, 1fr) calc(158 * var(--px));
   align-items: start;
   gap: calc(12 * var(--px));
 }
@@ -522,16 +461,15 @@ button {
 }
 
 .menu-item__label {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: calc(16 * var(--px));
-  line-height: calc(16 * var(--px));
+  font-weight: 400;
+  font-size: calc(26 * var(--px));
+  line-height: calc(24 * var(--px));
 }
 
 /* Unavailable rooms: the label is scratched out with a charcoal line. */
 .menu-item:disabled .menu-item__label {
   text-decoration: line-through;
-  text-decoration-thickness: var(--px);
+  text-decoration-thickness: calc(2 * var(--px));
 }
 
 .menu-item__hint {
@@ -546,6 +484,11 @@ button {
   align-items: center;
   gap: calc(2 * var(--px)) calc(8 * var(--px));
   padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(3 * var(--px));
+}
+
+.list-row h2 {
+  font-size: calc(16 * var(--px));
+  line-height: calc(18 * var(--px));
 }
 
 .list-row--dim {
@@ -647,14 +590,14 @@ button {
   gap: calc(4 * var(--px));
   min-height: 0;
   overflow-y: auto;
-  /* Room for the scribble that hovered buttons draw outside themselves. */
+  /* Room for the frame drawn around hovered buttons. */
   padding: calc(4 * var(--px));
   margin: calc(-4 * var(--px));
 }
 
 .area-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(124 * var(--px));
+  grid-template-columns: minmax(0, 1fr) calc(144 * var(--px));
   align-items: center;
   gap: calc(10 * var(--px));
   padding: calc(4 * var(--px)) calc(8 * var(--px)) calc(5 * var(--px));
@@ -666,14 +609,9 @@ button {
 }
 
 .area-card__name {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: calc(16 * var(--px));
-  line-height: calc(16 * var(--px));
-}
-
-.area-card__desc {
-  color: var(--c-muted);
+  font-weight: 400;
+  font-size: calc(26 * var(--px));
+  line-height: calc(24 * var(--px));
 }
 
 .area-card__side {
@@ -684,12 +622,6 @@ button {
 
 .area-card__depth {
   color: var(--c-ink);
-  text-align: center;
-}
-
-.area-card__zones {
-  color: var(--c-muted);
-  text-align: center;
 }
 
 .area-card__side .locked-note {
@@ -701,17 +633,17 @@ button {
 /* ------------------------------------------------------------------ shop */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
-  gap: calc(2 * var(--px));
+  align-content: start;
+  gap: calc(3 * var(--px));
 }
 
 .tab {
-  display: grid;
-  padding: calc(2 * var(--px)) calc(2 * var(--px)) calc(3 * var(--px));
+  display: flex;
+  justify-content: space-between;
+  gap: calc(4 * var(--px));
+  padding: calc(1 * var(--px)) calc(5 * var(--px)) calc(3 * var(--px));
   cursor: pointer;
-  text-align: center;
-  color: var(--c-muted);
-  line-height: calc(9 * var(--px));
+  text-align: left;
 }
 
 .tab[aria-selected='true'] {
@@ -725,16 +657,20 @@ button {
   text-overflow: ellipsis;
 }
 
+.shop {
+  display: grid;
+  grid-template-columns: calc(98 * var(--px)) minmax(0, 1fr);
+  gap: calc(8 * var(--px));
+  flex: 1;
+  min-height: 0;
+}
+
 .shop-panel {
   display: flex;
   flex-direction: column;
   gap: calc(3 * var(--px));
   flex: 1;
   min-height: 0;
-}
-
-.shop-panel__summary {
-  color: var(--c-chalk-muted);
 }
 
 .tier-list {
@@ -747,21 +683,13 @@ button {
   margin: calc(-4 * var(--px));
 }
 
-/* Market board rows: swatch, name, rarity, heaviest fish, price per kg. */
+/* Market board rows: swatch, name, rarity, price per kg. */
 .market-row {
   display: grid;
-  grid-template-columns:
-    calc(7 * var(--px)) minmax(0, 1fr) calc(44 * var(--px)) calc(60 * var(--px))
-    calc(44 * var(--px));
+  grid-template-columns: calc(7 * var(--px)) minmax(0, 1fr) calc(68 * var(--px)) calc(56 * var(--px));
   align-items: center;
   gap: calc(6 * var(--px));
   padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(3 * var(--px));
-}
-
-.market-row__weight {
-  color: var(--c-muted);
-  text-align: right;
-  white-space: nowrap;
 }
 
 .market-row__price {
@@ -773,41 +701,24 @@ button {
 /* Fixed columns: the cost and status cells can never run into each other. */
 .tier {
   display: grid;
-  grid-template-columns: calc(11 * var(--px)) minmax(0, 1fr) calc(44 * var(--px)) calc(78 * var(--px));
+  grid-template-columns: minmax(0, 1fr) calc(76 * var(--px));
   align-items: center;
   gap: calc(6 * var(--px));
-  padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(3 * var(--px));
-}
-
-.tier__level {
-  display: grid;
-  place-items: center;
-  width: calc(11 * var(--px));
-  height: calc(11 * var(--px));
-  border: var(--px) solid var(--c-charcoal);
-}
-
-.tier__text {
-  line-height: calc(9 * var(--px));
+  padding: calc(3 * var(--px)) calc(6 * var(--px)) calc(5 * var(--px));
 }
 
 .tier__name {
   font-weight: 400;
-  font-size: calc(8 * var(--px));
+  font-size: calc(16 * var(--px));
+  line-height: calc(18 * var(--px));
 }
 
-.tier__desc {
+.tier__needs {
   color: var(--c-muted);
 }
 
 .tier__bonus {
   color: var(--c-ink);
-}
-
-.tier__cost {
-  color: var(--c-gold);
-  text-align: right;
-  white-space: nowrap;
 }
 
 .tier__status {
@@ -816,15 +727,15 @@ button {
   text-align: center;
 }
 
-.tier__status .btn {
-  line-height: calc(9 * var(--px));
-}
-
 .shop-footer {
   display: flex;
   justify-content: center;
   align-items: center;
   min-height: calc(15 * var(--px));
+}
+
+.shop-panel__summary {
+  color: var(--c-chalk);
 }
 
 /* ---------------------------------------------------------------- toasts */
@@ -862,21 +773,17 @@ button {
   flex-direction: column;
   align-items: center;
   gap: calc(5 * var(--px));
-  width: calc(270 * var(--px));
+  width: calc(372 * var(--px));
   max-height: 100%;
+  overflow: hidden auto;
   padding: calc(4 * var(--px)) calc(8 * var(--px)) calc(8 * var(--px));
   animation: toast-in 160ms steps(2, end);
 }
 
 .results__title {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: calc(24 * var(--px));
+  font-weight: 400;
+  font-size: calc(26 * var(--px));
   line-height: calc(26 * var(--px));
-}
-
-.results__area {
-  color: var(--c-ink);
 }
 
 /* The whole table scrolls (header and total stay pinned), so a scrollbar narrows every row equally
@@ -885,7 +792,7 @@ button {
   display: flex;
   flex-direction: column;
   width: 100%;
-  min-height: 0;
+  min-height: calc(62 * var(--px));
   overflow-y: auto;
   border-top: var(--px) solid var(--c-charcoal);
   border-bottom: var(--px) solid var(--c-charcoal);
@@ -915,8 +822,8 @@ button {
 
 .results__row {
   display: grid;
-  grid-template-columns: calc(7 * var(--px)) minmax(0, 1fr) calc(28 * var(--px)) calc(40 * var(--px)) calc(
-      40 * var(--px)
+  grid-template-columns: calc(7 * var(--px)) minmax(0, 1fr) calc(44 * var(--px)) calc(70 * var(--px)) calc(
+      62 * var(--px)
     );
   align-items: center;
   gap: calc(5 * var(--px));
@@ -928,9 +835,7 @@ button {
 }
 
 .results__name {
-  display: grid;
   min-width: 0;
-  line-height: calc(9 * var(--px));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -945,9 +850,76 @@ button {
   text-align: center;
 }
 
-.results__purse {
+/* The only action on the screen has focus (so Space and Enter work), but is not highlighted by default. */
+.results__next:focus-visible:not(:hover) {
+  outline: none;
+}
+
+.chests {
+  display: flex;
+  flex-wrap: wrap;
+  flex: none;
+  justify-content: center;
+  gap: calc(12 * var(--px));
+  max-width: 100%;
+  padding-top: calc(8 * var(--px));
+}
+
+.chest {
+  display: grid;
+  justify-items: center;
+  min-width: calc(64 * var(--px));
+}
+
+.chest__box {
+  position: relative;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  height: calc(36 * var(--px));
+  padding: calc(2 * var(--px)) calc(4 * var(--px));
+}
+
+.chest--shaking .chest__box {
+  animation: chest-shake 800ms steps(1, end);
+}
+
+/* Light bursting out of the lid as it opens. */
+.chest__burst {
+  position: absolute;
+  left: calc(50% - 24 * var(--px));
+  top: calc(-10 * var(--px));
+  width: calc(48 * var(--px));
+  height: calc(48 * var(--px));
+  background: repeating-conic-gradient(#fff3c4 0deg 15deg, transparent 15deg 30deg);
+  clip-path: circle(50%);
+  animation: chest-burst 700ms steps(7, end) both;
+}
+
+.chest__box > svg {
+  position: relative;
+}
+
+.chest__prize {
+  position: absolute;
+  top: calc(-6 * var(--px));
+  filter: drop-shadow(var(--px) 0 0 #161a22) drop-shadow(calc(-1 * var(--px)) 0 0 #161a22)
+    drop-shadow(0 var(--px) 0 #161a22) drop-shadow(0 calc(-1 * var(--px)) 0 #161a22);
+  left: calc(50% - 9 * var(--px));
+  animation: chest-prize 500ms steps(6, end) both;
+}
+
+.chest__prize .icon {
+  width: calc(18 * var(--px));
+  height: calc(18 * var(--px));
+}
+
+.chest__label {
+  white-space: nowrap;
+}
+
+.chest__label--hidden {
   color: var(--c-muted);
-  text-align: center;
 }
 
 /* ------------------------------------------------------------------- hud */
@@ -986,6 +958,8 @@ button {
   display: grid;
   gap: calc(2 * var(--px));
   min-width: calc(90 * var(--px));
+  font-size: calc(11 * var(--px));
+  line-height: calc(11 * var(--px));
   padding: calc(2 * var(--px)) calc(5 * var(--px)) calc(5 * var(--px));
 }
 
@@ -1029,10 +1003,14 @@ button {
   animation: toast-in 160ms steps(2, end);
 }
 
+.hud-prompt--rest {
+  color: var(--c-ink);
+  padding: calc(4 * var(--px)) calc(10 * var(--px)) calc(6 * var(--px));
+}
+
 .hud-prompt__text {
   color: var(--c-danger);
-  font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 400;
   font-size: calc(16 * var(--px));
   line-height: calc(16 * var(--px));
 }
@@ -1050,6 +1028,7 @@ button {
   border: var(--px) solid var(--c-fill-warning);
   background: rgb(7 9 13 / 0.95);
   color: var(--c-chalk);
+  font-size: calc(11 * var(--px));
   line-height: calc(9 * var(--px));
   user-select: text;
 }
@@ -1110,6 +1089,41 @@ button {
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes chest-shake {
+  0%,
+  20%,
+  40%,
+  60%,
+  80% {
+    transform: translateX(calc(-2 * var(--px)));
+  }
+  10%,
+  30%,
+  50%,
+  70%,
+  90% {
+    transform: translate(calc(2 * var(--px)), calc(-1 * var(--px)));
+  }
+}
+
+@keyframes chest-burst {
+  from {
+    opacity: 1;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.4) rotate(45deg);
+  }
+}
+
+@keyframes chest-prize {
+  from {
+    opacity: 0;
+    transform: translateY(calc(16 * var(--px)));
   }
 }
 

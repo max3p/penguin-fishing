@@ -26,12 +26,13 @@ function ReturnButton({ prominent = false }: { prominent?: boolean }) {
     <button
       type="button"
       className={`btn hud__interactive${prominent ? ' btn--primary' : ' btn--hud'}`}
+      aria-label="Return to village"
       onClick={onClick}
       onKeyDown={ignoreSpace}
       onKeyUp={ignoreSpace}
     >
       <IconHome />
-      <span>Return to village</span>
+      <span>Village</span>
     </button>
   )
 }
@@ -41,9 +42,9 @@ function DepthPanel({ hud }: { hud: HudSnapshot }) {
     <div className="hud-panel plank">
       <p className="hud-panel__label">{AREAS[hud.areaId].name}</p>
       <p className="hud-panel__value">
-        {formatInt(hud.depthM)} / {formatDepth(hud.maxDepthM)}
+        {formatInt(hud.depthM)} / {formatDepth(hud.lineDepthM)}
       </p>
-      <Meter fraction={hud.maxDepthM > 0 ? hud.depthM / hud.maxDepthM : 0} label="Depth" />
+      <Meter fraction={hud.lineDepthM > 0 ? hud.depthM / hud.lineDepthM : 0} label="Depth" />
       <p className="hud-panel__meta">{hud.subZone}</p>
       <p className={`hud-panel__meta${hud.lineHp <= 1 ? ' hud-panel__meta--danger' : ''}`}>
         Line {hud.lineHp}/{hud.lineStrength} · Hook {hud.hookedCount}/{hud.hookCapacity}
@@ -87,9 +88,13 @@ export function FishingHud() {
       <div className="hud__bottom">
         <FishingToasts />
         {hud &&
-          (hud.bucketFull ? (
+          (hud.phase === 'resting' ? (
+            <p className="hud-prompt hud-prompt--rest plank" role="alert">
+              {instructionFor(hud)}
+            </p>
+          ) : hud.bucketFull ? (
             <div className="hud-prompt plank" role="alert">
-              <p className="hud-prompt__text">Bucket full — head back to sell</p>
+              <p className="hud-prompt__text">Bucket full!</p>
               <ReturnButton prominent />
             </div>
           ) : (

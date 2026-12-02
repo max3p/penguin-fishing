@@ -3,7 +3,7 @@ import { AREA_ORDER, type AreaId } from '../game/config/areas'
 import { getQuest, isQuestOffered, QUEST_IDS } from '../game/config/quests'
 import { isMarketClosed } from '../game/config/story'
 import { getTier } from '../game/config/shop'
-import { deriveLoadout, effectiveDepthLimitM, isAreaUnlocked, ownedBaits } from '../game/loadout'
+import { deriveLoadout, isAreaUnlocked, ownedBaits } from '../game/loadout'
 import type { UpgradeCategory } from '../game/types'
 import { hasMaterials } from './playerSlice'
 import type { RootState } from './store'
@@ -24,16 +24,18 @@ export const selectLoadout = createSelector([selectUpgrades, selectEquippedBait]
 export interface AreaOption {
   id: AreaId
   unlocked: boolean
-  /** Depth reachable with the current line in this area, m. */
-  reachableDepthM: number
+  /** Deepest the player has ever been here, m (0 = never). */
+  deepestM: number
 }
 
-export const selectAreaOptions = createSelector([selectLoadout], (loadout): AreaOption[] =>
-  AREA_ORDER.map((id) => ({
-    id,
-    unlocked: isAreaUnlocked(id, loadout),
-    reachableDepthM: effectiveDepthLimitM(id, loadout),
-  })),
+export const selectAreaOptions = createSelector(
+  [selectLoadout, selectStats],
+  (loadout, stats): AreaOption[] =>
+    AREA_ORDER.map((id) => ({
+      id,
+      unlocked: isAreaUnlocked(id, loadout),
+      deepestM: stats.deepestM[id] ?? 0,
+    })),
 )
 
 export type PurchaseStatus = 'owned' | 'available' | 'tooExpensive' | 'needsMaterials' | 'locked'

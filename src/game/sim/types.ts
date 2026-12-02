@@ -87,9 +87,9 @@ export interface HookModel {
    * Returns false if the cast was not started.
    */
   cast(targetX: number, targetY: number, world: WorldModel): boolean
-  /** Begin reeling in from 'casting' or 'falling'. No-op otherwise. */
+  /** Begin reeling in from 'casting', 'falling' or 'resting' (stopped at the depth limit). No-op otherwise. */
   reel(): void
-  /** Attach a fish ('falling' or 'reeling', while there is room). The first one starts the reel. Returns success. */
+  /** Attach a fish or chest ('falling', 'resting' or 'reeling', while there is room). The first one starts the reel. Returns success. */
   attachFish(fishId: number): boolean
   /** Advance by dt seconds. Collides with the walls and enforces the depth limit. */
   step(dt: number, input: HookInput, world: WorldModel): HookEvent[]

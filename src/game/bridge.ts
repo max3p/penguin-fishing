@@ -8,7 +8,7 @@
  */
 import type { AreaId } from './config/areas'
 import type { Look } from './config/cosmetics'
-import type { MaterialCounts } from './config/materials'
+import type { MaterialCounts, MaterialId } from './config/materials'
 import type { Loadout } from './loadout'
 import type { CaughtFish } from './types'
 
@@ -61,7 +61,8 @@ export function createEmitter<E>(): Emitter<E> {
 // Event payloads
 // ---------------------------------------------------------------------------
 
-export type HookPhase = 'ready' | 'casting' | 'falling' | 'reeling'
+/** 'resting': at the depth limit: steers sideways, safe from damage, until it catches something or the player reels in. */
+export type HookPhase = 'ready' | 'casting' | 'falling' | 'resting' | 'reeling'
 
 /** Emitted by the fishing scene whenever any field changes (not every frame). */
 export interface HudSnapshot {
@@ -70,8 +71,8 @@ export interface HudSnapshot {
   subZone: string
   /** Whole metres. */
   depthM: number
-  /** Effective limit for this trip (min of area floor and line). */
-  maxDepthM: number
+  /** Length of the line. (The area's floor stays a mystery until the hook finds it.) */
+  lineDepthM: number
   bucketKg: number
   /** May be Infinity. */
   capacityKg: number
@@ -97,7 +98,10 @@ export interface Notice {
 export interface TripEnded {
   areaId: AreaId
   fish: CaughtFish[]
+  /** Materials carried by special fish. */
   loot: MaterialCounts
+  /** Contents of each chest found. */
+  chests: MaterialId[]
   lineBroken: boolean
   /** Deepest the hook went, whole m. */
   maxDepthM: number

@@ -1,5 +1,5 @@
 import type { AreaId } from './config/areas'
-import type { MaterialCounts } from './config/materials'
+import type { MaterialCounts, MaterialId } from './config/materials'
 import type { UpgradeCategory } from './config/shop'
 import type { SpeciesId } from './config/species'
 
@@ -25,8 +25,10 @@ export interface TripResult {
   totalWeightKg: number
   /** epoch ms */
   endedAt: number
-  /** Materials found on the trip. */
+  /** Materials carried by special fish. */
   loot: MaterialCounts
+  /** Contents of each chest found, opened on the results screen. */
+  chests: MaterialId[]
   /** The line snapped, which ended the trip. */
   lineBroken: boolean
   /** Deepest the hook went, whole m. */

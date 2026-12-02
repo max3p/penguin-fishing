@@ -44,7 +44,7 @@ Small changes that make later work build on the right foundations.
 
 ## Phase 3: Village and economy
 
-- [x] **Shop (Linus):** closes for good once the hook reaches 450 m in the Deep Ocean (story 4.1). Selling stays
+- [x] **Shop (Linus):** closes for good once the hook reaches 750 m in the Deep Ocean (story 4.1). Selling stays
       automatic.
 - [x] **Smuggler's Workshop:** opens when the Shop closes. Sells everything the Shop did, plus four crafted tiers
       (line, hook, weight, lantern) that cost gold and materials.

@@ -5,7 +5,13 @@ import { Layer } from '../layers'
 import { ART_PX } from '../../game/units'
 
 /** Sag as a fraction of the line length, per phase, when the hook is still. */
-const SLACK: Readonly<Record<HookPhase, number>> = { ready: 0, casting: 0.2, falling: 0.1, reeling: 0 }
+const SLACK: Readonly<Record<HookPhase, number>> = {
+  ready: 0,
+  casting: 0.2,
+  falling: 0.1,
+  resting: 0.05,
+  reeling: 0,
+}
 
 const LINE = {
   color: 0xf4f4f4,

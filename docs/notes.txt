@@ -1,9 +1,0 @@
-
-the buttons on the menu have one highlighted by default. lets only highlight the mouse-over button. ALSO instead of the animated barbed wire looking border, lets have nice clean static border. 
-
-the menu text is a bit hard to read. lets make it clearer and bigger, and remove the extra flavour text if its not necessary. 
-
-in fishing grounds menu lets not say the number of zones or max depth, leave it a mystery. instead we could shoe a record for the deepest depth the player has went to. 
-
-treasure chests need to be bigger. 
-

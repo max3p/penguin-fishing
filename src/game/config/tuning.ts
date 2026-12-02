@@ -92,7 +92,7 @@ export const TUNING = {
       jellyfish: { w: 26, h: 32 },
       ice: { w: 52, h: 36 },
       current: { w: 800, h: 130 },
-      chest: { w: 30, h: 24 },
+      chest: { w: 60, h: 48 },
     },
     driftSpeedPx: { jellyfish: 18, ice: 30 },
     jellyBobPx: 24,
@@ -133,5 +133,7 @@ export const TUNING = {
     noticeDedupeMs: 2000,
     fishCaughtToastMs: 2500,
     noticeToastMs: 3000,
+    /** Pause before each chest on the results screen starts to rattle, ms. */
+    chestPauseMs: 700,
   },
 } as const

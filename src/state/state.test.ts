@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { UPGRADES } from '../game/config/shop'
+import { isMarketClosed } from '../game/config/story'
 import type { CaughtFish } from '../game/types'
 import {
   BACKUP_KEY,
@@ -47,6 +48,7 @@ describe('tripCompleted', () => {
       totalWeightKg: 3.6,
       endedAt: 123,
       loot: {},
+      chests: [],
       lineBroken: false,
       maxDepthM: 0,
     })
@@ -218,6 +220,23 @@ describe('phase 2 state', () => {
     store.dispatch(tripCompleted('frostbite_bay', [], { loot: { driftwood: 1 } }))
     expect(store.getState().player.materials).toEqual({ driftwood: 3 })
     expect(store.getState().ui.screen).toBe('results')
+  })
+
+  it('credits what chests hold, and shows results for them alone', () => {
+    const store = createAppStore()
+    store.dispatch(tripCompleted('frostbite_bay', [], { chests: ['driftwood', 'driftwood'] }))
+    expect(store.getState().player.materials).toEqual({ driftwood: 2 })
+    expect(store.getState().ui.screen).toBe('results')
+  })
+
+  it('migrates a v3 save: the market stays closed in the deeper ocean; bad chests are dropped', () => {
+    const base = createInitialPlayerState()
+    const at = (deep_ocean: number) =>
+      migrateSave({ version: 3, player: { ...base, stats: { ...base.stats, deepestM: { deep_ocean } } } })
+    expect(isMarketClosed(at(450)?.stats.deepestM ?? {})).toBe(true)
+    expect(at(449)?.stats.deepestM).toEqual({ deep_ocean: 449 })
+    const lastTrip = { areaId: 'frostbite_bay', fish: [], chests: ['driftwood', 'gold'] }
+    expect(parsePlayer({ ...base, lastTrip })?.lastTrip?.chests).toEqual(['driftwood'])
   })
 
   it('only equips owned bait', () => {

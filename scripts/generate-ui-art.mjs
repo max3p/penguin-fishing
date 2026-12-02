@@ -271,69 +271,6 @@ function charcoalDot(img, r, x, y, density = 0.92) {
   else img.set(x, y, PALETTE.charcoal, 255)
 }
 
-/**
- * Wobble offsets for one edge: `corner` px of free wobble at each end and a middle that repeats with
- * period `period` (starts and ends on the baseline, so repeated tiles join without a step).
- */
-function edgeWobble(r, length, corner, period) {
-  const offs = new Array(length).fill(0)
-  let y = r() < 0.5 ? -1 : 0
-  for (let i = 0; i < corner; i++) {
-    offs[i] = y
-    if (r() < 0.3) y = y === 0 ? (r() < 0.5 ? -1 : 1) : 0
-  }
-  const pattern = []
-  let p = 0
-  for (let i = 0; i < period; i++) {
-    pattern.push(p)
-    if (i > 0 && i < period - 2 && r() < 0.35) p = p === 0 ? (r() < 0.5 ? -1 : 1) : 0
-    if (i >= period - 2) p = 0
-  }
-  for (let i = corner; i < length - corner; i++) offs[i] = pattern[(i - corner) % period]
-  y = 0
-  for (let i = length - corner; i < length; i++) {
-    offs[i] = y
-    if (r() < 0.3) y = y === 0 ? (r() < 0.5 ? -1 : 1) : 0
-  }
-  return offs
-}
-
-/**
- * A hand-scribbled rectangle for 9-slice use: two loose passes of a charcoal line whose ends overshoot the
- * corners, like a quick sketch. `variant` changes the seed (three variants are cycled to make the lines
- * "boil").
- */
-function scribbleBox({ size, slice, variant }) {
-  const img = new Img(size, size)
-  const period = size - slice * 2
-  for (let pass = 0; pass < 2; pass++) {
-    const r = rng(1000 + variant * 31 + pass * 7)
-    const inset = 3 + pass // second pass sits one pixel further in
-    const density = pass === 0 ? 0.95 : 0.55
-    const over = (k) => randInt(r, 0, 2) + k // overshoot past the corner
-    // top + bottom
-    for (const [base, sign] of [
-      [inset, 1],
-      [size - 1 - inset, -1],
-    ]) {
-      const wob = edgeWobble(r, size, slice, period)
-      const start = inset - over(1)
-      const end = size - 1 - inset + over(1)
-      for (let x = Math.max(0, start); x <= Math.min(size - 1, end); x++)
-        charcoalDot(img, r, x, base + sign * 0 + wob[x], density)
-    }
-    // left + right
-    for (const base of [inset, size - 1 - inset]) {
-      const wob = edgeWobble(r, size, slice, period)
-      const start = inset - over(1)
-      const end = size - 1 - inset + over(1)
-      for (let y = Math.max(0, start); y <= Math.min(size - 1, end); y++)
-        charcoalDot(img, r, base + wob[y], y, density)
-    }
-  }
-  return img
-}
-
 /** A wavy charcoal underline that repeats horizontally. */
 function underline({ w, variant }) {
   const img = new Img(w, 4)
@@ -350,15 +287,6 @@ function underline({ w, variant }) {
 function hatch() {
   const img = new Img(4, 4)
   for (let i = 0; i < 4; i++) img.set(3 - i, i, PALETTE.charcoal, 110)
-  return img
-}
-
-/** Light specks to clip into charcoal text, so letters look rubbed on rather than printed. */
-function grain() {
-  const img = new Img(16, 16)
-  const r = rng(77)
-  for (let y = 0; y < 16; y++)
-    for (let x = 0; x < 16; x++) if (r() < 0.12) img.set(x, y, '#5a4a40', randInt(r, 120, 220))
   return img
 }
 
@@ -486,8 +414,6 @@ save(
 )
 save('wall.png', planks({ w: 128, boards: 4, boardH: 12, seed: 23, c: WALL }))
 save('frame.png', frame({ size: 24, rim: 6, c: RIM }))
-for (let v = 0; v < 3; v++) save(`scribble-${v}.png`, scribbleBox({ size: 32, slice: 10, variant: v }))
 for (let v = 0; v < 3; v++) save(`underline-${v}.png`, underline({ w: 24, variant: v }))
 save('hatch.png', hatch())
-save('grain.png', grain())
 save('village.png', village())

@@ -11,7 +11,7 @@ import {
 import { startTrip } from '../../state/uiSlice'
 import { IconLock } from '../components/icons'
 import { ScreenHeader } from '../components/ScreenHeader'
-import { formatDepth, formatInt } from '../format'
+import { formatDepth } from '../format'
 import { requiredBoatName } from '../gameText'
 
 function AreaCard({ option }: { option: AreaOption }) {
@@ -24,13 +24,11 @@ function AreaCard({ option }: { option: AreaOption }) {
         <h2 id={titleId} className="area-card__name charcoal">
           {area.name}
         </h2>
-        <p className="area-card__desc">{area.description}</p>
+        {option.deepestM > 0 && (
+          <p className="area-card__depth">Your deepest: {formatDepth(option.deepestM)}</p>
+        )}
       </div>
       <div className="area-card__side">
-        <p className="area-card__depth">
-          Line reaches {formatInt(option.reachableDepthM)} m of {formatDepth(area.depthLimitM)}
-        </p>
-        <p className="area-card__zones">{area.subZones.length} depth zones</p>
         {option.unlocked ? (
           <button type="button" className="btn btn--primary" onClick={() => dispatch(startTrip(option.id))}>
             Start fishing
@@ -38,7 +36,7 @@ function AreaCard({ option }: { option: AreaOption }) {
         ) : (
           <p className="locked-note">
             <IconLock />
-            <span>Requires the {requiredBoatName(option.id)}</span>
+            <span>Needs {requiredBoatName(option.id)}</span>
           </p>
         )}
       </div>
@@ -55,8 +53,8 @@ function BaitPicker() {
   const choices = [null, ...owned]
   const next = choices[(choices.indexOf(equipped) + 1) % choices.length]
   return (
-    <button type="button" className="btn" onClick={() => dispatch(equipBait(next))}>
-      Bait: {equipped ? BAITS[equipped].name : 'None'} (click to change)
+    <button type="button" className="btn bait-picker" onClick={() => dispatch(equipBait(next))}>
+      Bait: {equipped ? BAITS[equipped].name : 'None'}
     </button>
   )
 }

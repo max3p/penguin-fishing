@@ -26,8 +26,9 @@ interface TouchState {
 }
 
 /**
- * Turns mouse, touch and keyboard into the simulation's HookInput plus two commands:
+ * Turns mouse, touch and keyboard into the simulation's HookInput plus three commands:
  *  - `onPrimary(worldX, worldY)`: a mouse click or a short tap (cast when ready, reel otherwise).
+ *  - `onSpace()`: Space was freshly pressed (leave the bottom).
  *  - `consumeFinishRequest()`: Esc was pressed (polled by the scene so the trip ends outside input dispatch).
  *
  * Steering priority: held arrow / A-D keys, then an active touch, then the mouse while it is over the canvas.
@@ -36,6 +37,7 @@ interface TouchState {
 export class InputController {
   private readonly scene: Phaser.Scene
   private readonly onPrimary: (worldX: number, worldY: number) => void
+  private readonly onSpace: () => void
   private readonly keyboard: Phaser.Input.Keyboard.KeyboardPlugin | null
   private readonly left: Phaser.Input.Keyboard.Key[] = []
   private readonly right: Phaser.Input.Keyboard.Key[] = []
@@ -48,9 +50,10 @@ export class InputController {
   private touch: TouchState | null = null
   private finishRequested = false
 
-  constructor(scene: Phaser.Scene, onPrimary: (worldX: number, worldY: number) => void) {
+  constructor(scene: Phaser.Scene, onPrimary: (worldX: number, worldY: number) => void, onSpace: () => void) {
     this.scene = scene
     this.onPrimary = onPrimary
+    this.onSpace = onSpace
     const keyboard = scene.input.keyboard
     this.keyboard = keyboard
 
@@ -64,6 +67,8 @@ export class InputController {
       add(LEFT_KEYS, this.left)
       add(RIGHT_KEYS, this.right)
       add(FAST_SINK_KEYS, this.fastSink)
+      // 'down' fires once per press, so a Space still held from sinking does not count.
+      this.fastSink[FAST_SINK_KEYS.indexOf(KeyCodes.SPACE)].on('down', this.onSpace)
       keyboard.addCapture(FINISH_KEY)
       this.capturedCodes.push(FINISH_KEY)
       keyboard.on(FINISH_EVENT, this.handleEsc)

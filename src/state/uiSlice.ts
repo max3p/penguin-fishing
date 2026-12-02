@@ -53,6 +53,7 @@ const uiSlice = createSlice({
         state.screen =
           action.payload.fish.length > 0 ||
           Object.keys(action.payload.loot).length > 0 ||
+          action.payload.chests.length > 0 ||
           action.payload.lineBroken
             ? 'results'
             : 'village'

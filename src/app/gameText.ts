@@ -6,7 +6,8 @@ import { UPGRADES } from '../game/config/shop'
 const PHASE_INSTRUCTIONS: Record<HookPhase, string> = {
   ready: 'Click to cast · Esc to return',
   casting: 'Casting…',
-  falling: 'Move to steer · Click to reel in · Hold Space to sink faster',
+  falling: 'Click: reel in · Space: sink faster',
+  resting: 'Press Space or click to reel in',
   reeling: 'Reeling in…',
 }
 

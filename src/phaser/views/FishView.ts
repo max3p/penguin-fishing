@@ -3,24 +3,17 @@ import { SPECIES } from '../../game/config/species'
 import type { FishState } from '../../game/sim/types'
 import { ART_PX } from '../../game/units'
 import { FISH_SHEET, fishAnimKey, fishArtLength, fishTextureKey } from '../assets'
+import { hookedPose } from '../hookedPose'
 import { Layer } from '../layers'
 import { lerp } from '../util'
 
-/** A hooked fish hangs head-up from the hook (the art faces left, so +90° points the mouth up). */
-const HANGING_ROTATION = Math.PI / 2
-/**
- * The hooked fish wriggles by flipping sides this many times a second. (Rotating pixel art by anything
- * other than a right angle smears its pixels, so the wriggle is a flip, not a sway.)
- */
+/** A hooked fish also wriggles by flipping sides this many times a second. */
 const WRIGGLE_FLIPS_PER_S = 7
-/** Mouth sits this fraction of the body length above the sprite centre. */
-const MOUTH_FROM_CENTRE = 0.5
-
-/** Horizontal gap between fish sharing the hook, world px. */
-const HOOKED_SPREAD_PX = 5 * ART_PX
 
 export interface HookedFishRender {
   fish: readonly FishState[]
+  /** Everything on the hook, chests included. */
+  total: number
   /** Rendered hook position (interpolated). */
   x: number
   y: number
@@ -57,11 +50,10 @@ export class FishView {
       const sprite = this.spriteFor(f)
       this.seen.add(f.id)
       sprite.setFlipX(false)
-      sprite.setFlipY(Math.floor(timeS * WRIGGLE_FLIPS_PER_S) % 2 === 1)
-      sprite.setRotation(HANGING_ROTATION)
-      // Fan several fish out to alternating sides: 0, -1, +1, -2, +2...
-      const side = (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2)
-      sprite.setPosition(hooked.x + side * HOOKED_SPREAD_PX, hooked.y + f.lengthPx * MOUTH_FROM_CENTRE)
+      sprite.setFlipY(Math.floor(timeS * WRIGGLE_FLIPS_PER_S + i / 2) % 2 === 1)
+      const pose = hookedPose(i, hooked.total, f.lengthPx, timeS)
+      sprite.setRotation(pose.rotation)
+      sprite.setPosition(hooked.x + pose.dx, hooked.y + pose.dy)
       setDepthIfChanged(sprite, Layer.HookedFish)
     })
 

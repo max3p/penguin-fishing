@@ -1,7 +1,6 @@
 import type { HudSnapshot, NoticeKind, TripEnded } from './bridge'
 import { getArea, subZoneAt, type AreaDef, type AreaId } from './config/areas'
 import { BAITS } from './config/baits'
-import { MATERIALS } from './config/materials'
 import { getSpecies } from './config/species'
 import { TUNING } from './config/tuning'
 import { effectiveDepthLimitM, type Loadout } from './loadout'
@@ -50,6 +49,7 @@ export class FishingTrip {
 
   private readonly loadout: Loadout
   private onHook: FishState[] = []
+  private chestsOnHook: Encounter[] = []
   private deepestPx = 0
   private events: TripEvent[] = []
 
@@ -76,6 +76,11 @@ export class FishingTrip {
     return this.onHook
   }
 
+  /** Chests being dragged up (already removed from the encounters). They weigh nothing but fill a place on the hook. */
+  get hookedChests(): readonly Encounter[] {
+    return this.chestsOnHook
+  }
+
   /** The line has snapped: the trip is over and must be finished. */
   get lineBroken(): boolean {
     return this.session.lineBroken
@@ -98,11 +103,16 @@ export class FishingTrip {
       view,
       hook.phase === 'ready'
         ? null
-        : { x: hook.x, y: hook.y, attracting: hook.phase === 'falling', bait: this.loadout.bait },
+        : {
+            x: hook.x,
+            y: hook.y,
+            attracting: hook.phase === 'falling' || hook.phase === 'resting',
+            bait: this.loadout.bait,
+          },
     )
     this.encounters.update(dt, this.world, view)
 
-    if (hook.phase === 'falling' || hook.phase === 'reeling') {
+    if (hook.phase === 'falling' || hook.phase === 'resting' || hook.phase === 'reeling') {
       this.checkEncounters()
       this.checkCatches()
     }
@@ -118,6 +128,11 @@ export class FishingTrip {
     return this.takeEvents()
   }
 
+  /** The player is ready to leave the bottom: reel in. Does nothing while the hook is not resting there. */
+  leaveBottom(): void {
+    if (this.hook.phase === 'resting') this.hook.reel()
+  }
+
   /** Bring in whatever is still on the hook (nothing, if the line snapped). Call once, when the trip ends. */
   finish(): { events: TripEvent[]; result: TripEnded } {
     this.landHookedFish()
@@ -127,6 +142,7 @@ export class FishingTrip {
         areaId: this.session.areaId,
         fish: [...this.session.fish],
         loot: this.session.loot,
+        chests: [...this.session.chests],
         lineBroken: this.lineBroken,
         maxDepthM: Math.floor(toMeters(this.deepestPx)),
       },
@@ -140,7 +156,7 @@ export class FishingTrip {
       areaId: session.areaId,
       subZone: subZoneAt(this.area, depthM).name,
       depthM,
-      maxDepthM: this.maxDepthM,
+      lineDepthM: this.loadout.lineDepthM,
       bucketKg: session.weightKg,
       capacityKg: session.capacityKg,
       fishCount: session.fish.length,
@@ -149,7 +165,7 @@ export class FishingTrip {
       bucketFull: session.isFull,
       lineHp: session.lineHp,
       lineStrength: session.lineStrength,
-      hookedCount: this.onHook.length,
+      hookedCount: hook.hookedFishIds.length,
       hookCapacity: hook.fishCapacity,
     }
   }
@@ -187,8 +203,11 @@ export class FishingTrip {
   /** Put everything on the hook into the bucket. A snapped line brings in nothing. */
   private landHookedFish(): void {
     const hooked = this.onHook
+    const chests = this.chestsOnHook
     this.onHook = []
+    this.chestsOnHook = []
     if (this.lineBroken) return
+    for (const { material } of chests) if (material) this.session.addChest(material)
     for (const f of hooked)
       if (this.session.canFit(f.weightKg)) this.events.push({ type: 'fishCaught', fish: this.session.add(f) })
   }
@@ -212,10 +231,11 @@ export class FishingTrip {
     const { damage } = TUNING.encounters
     switch (e.kind) {
       case 'chest':
-        this.encounters.remove(e.id)
-        if (e.material) {
-          this.session.addLoot(e.material)
-          this.notice('loot', `You found a treasure chest: ${MATERIALS[e.material].name}!`)
+        // Negative ids keep chests apart from fish.
+        if (this.hook.attachFish(-1 - e.id)) {
+          this.encounters.remove(e.id)
+          this.chestsOnHook.push(e)
+          this.notice('loot', 'You hooked a treasure chest!')
         }
         break
       case 'current':
@@ -230,11 +250,13 @@ export class FishingTrip {
     }
   }
 
-  /** Damage the line. If it snaps, whatever is on the hook is lost. */
+  /** Damage the line (never while resting at the bottom). If it snaps, whatever is on the hook is lost. */
   private hurtLine(amount: number, message: string): void {
-    if (!this.session.damageLine(amount)) return
-    if (this.lineBroken) this.onHook = []
-    else this.notice('lineDamaged', message)
+    if (this.hook.phase === 'resting' || !this.session.damageLine(amount)) return
+    if (this.lineBroken) {
+      this.onHook = []
+      this.chestsOnHook = []
+    } else this.notice('lineDamaged', message)
   }
 
   /** Handle every fish the hook touches this step, until it is full. */

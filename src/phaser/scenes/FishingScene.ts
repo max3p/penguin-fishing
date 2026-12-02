@@ -5,6 +5,7 @@ import { FixedStepper } from '../../game/sim/fixedStepper'
 import { FishingTrip, type TripEvent } from '../../game/trip'
 import { VIEW_HEIGHT, WATER_LEVEL_Y } from '../../game/units'
 import { FishingCamera } from '../camera/FishingCamera'
+import { hookedPose } from '../hookedPose'
 import { HudReporter } from '../hud/HudReporter'
 import { NoticeThrottle } from '../hud/NoticeThrottle'
 import { InputController } from '../input/InputController'
@@ -92,9 +93,15 @@ export class FishingScene extends Phaser.Scene {
     // Bridge + input
     this.hud = new HudReporter()
     this.notices = new NoticeThrottle()
-    this.controls = new InputController(this, (x, y) => {
-      if (!this.ended) this.emit(this.trip.primary(x, y))
-    })
+    this.controls = new InputController(
+      this,
+      (x, y) => {
+        if (!this.ended) this.emit(this.trip.primary(x, y))
+      },
+      () => {
+        if (!this.ended) this.trip.leaveBottom()
+      },
+    )
 
     onSceneShutdown(this, () => this.cleanup())
 
@@ -164,7 +171,7 @@ export class FishingScene extends Phaser.Scene {
   // ---------------------------------------------------------------------------
 
   private renderFrame(alpha: number, deltaMs: number): void {
-    const { hook, fish, encounters, hookedFish } = this.trip
+    const { hook, fish, encounters, hookedFish, hookedChests } = this.trip
     const hookX = lerp(hook.prevX, hook.x, alpha)
     const hookY = lerp(hook.prevY, hook.y, alpha)
     const renderTimeS = this.simTimeS - (1 - alpha) / TUNING.sim.stepHz
@@ -186,9 +193,28 @@ export class FishingScene extends Phaser.Scene {
     }
     this.hookView.setFog(this.fogView.alpha)
 
-    this.fishView.update(fish.fish, alpha, { fish: hookedFish, x: hookX, y: hookY }, renderTimeS)
+    this.fishView.update(
+      fish.fish,
+      alpha,
+      {
+        fish: hookedFish,
+        total: hookedFish.length + hookedChests.length,
+        x: hookX,
+        y: hookY,
+      },
+      renderTimeS,
+    )
 
     this.encounterView.update(encounters.all(), alpha, renderTimeS)
+    hookedChests.forEach((chest, i) => {
+      const pose = hookedPose(
+        hookedFish.length + i,
+        hookedFish.length + hookedChests.length,
+        chest.h,
+        renderTimeS,
+      )
+      this.encounterView.drawHooked(chest, hookX + pose.dx, hookY + pose.dy, pose.rotation - Math.PI / 2)
+    })
 
     this.lineView.update(rodTip, this.hookView.eye, hook.phase, Math.hypot(hook.vx, hook.vy))
   }
