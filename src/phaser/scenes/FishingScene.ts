@@ -58,6 +58,8 @@ export class FishingScene extends Phaser.Scene {
   private prevBoatY!: number
   /** Fish currently on the hook (already removed from the population). */
   private hookedFish!: FishState[]
+  /** Deepest the hook went this trip, whole m. */
+  private deepestM!: number
   private ended!: boolean
 
   private controls!: InputController
@@ -87,6 +89,7 @@ export class FishingScene extends Phaser.Scene {
     this.area = getArea(areaId)
     this.maxDepthM = effectiveDepthLimitM(areaId, loadout)
     this.ended = false
+    this.deepestM = 0
     this.hookedFish = []
 
     // Simulation
@@ -116,7 +119,7 @@ export class FishingScene extends Phaser.Scene {
     this.fogView = new FogView(this, this.area, loadout.lightFraction)
     this.lineView = new LineView(this)
     this.hookView = new HookView(this, loadout.hookSizePx)
-    this.boatView = new BoatView(this, this.boatY)
+    this.boatView = new BoatView(this, this.boatY, this.params.look)
 
     // Bridge + input
     this.hud = new HudReporter()
@@ -167,6 +170,7 @@ export class FishingScene extends Phaser.Scene {
       fish: [...this.session.fish],
       loot: this.session.loot,
       lineBroken: this.session.lineBroken,
+      maxDepthM: this.deepestM,
     }
     // Immediate (not queued like this.scene.stop()), so a restart triggered by the event can't be undone.
     this.game.scene.stop(this.scene.key)
@@ -374,6 +378,7 @@ export class FishingScene extends Phaser.Scene {
     const hook = this.hook
     const session = this.session
     const depthM = hook.phase === 'ready' ? 0 : Math.max(0, Math.floor(toMeters(hook.y - WATER_LEVEL_Y)))
+    this.deepestM = Math.max(this.deepestM, Math.min(depthM, this.maxDepthM))
     this.hud.report({
       areaId: session.areaId,
       subZone: subZoneAt(this.area, depthM).name,

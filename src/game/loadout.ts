@@ -1,6 +1,6 @@
 import { AREAS, type AreaId } from './config/areas'
 import { BAIT_IDS, type BaitId } from './config/baits'
-import { UPGRADES, UPGRADE_CATEGORIES, MAX_UPGRADE_LEVEL, type UpgradeTier } from './config/shop'
+import { UPGRADES, UPGRADE_CATEGORIES, maxLevel, type UpgradeTier } from './config/shop'
 import type { UpgradeLevels } from './types'
 
 /** Gameplay stats derived from the player's upgrade levels. */
@@ -34,7 +34,7 @@ export const DEFAULT_UPGRADES: UpgradeLevels = {
 }
 
 const tierOf = (category: keyof UpgradeLevels, levels: UpgradeLevels): UpgradeTier => {
-  const level = Math.min(Math.max(1, Math.floor(levels[category])), MAX_UPGRADE_LEVEL)
+  const level = Math.min(Math.max(1, Math.floor(levels[category])), maxLevel(category))
   return UPGRADES[category][level - 1]
 }
 
@@ -71,5 +71,5 @@ export const isValidUpgradeLevels = (value: unknown): value is UpgradeLevels =>
   value !== null &&
   UPGRADE_CATEGORIES.every((c) => {
     const v = (value as Record<string, unknown>)[c]
-    return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MAX_UPGRADE_LEVEL
+    return typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= maxLevel(c)
   })

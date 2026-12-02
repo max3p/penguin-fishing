@@ -1,5 +1,6 @@
 import { AREA_ORDER, AREAS } from './areas'
 import { BAIT_IDS, BAITS } from './baits'
+import type { MaterialCounts } from './materials'
 
 export type UpgradeCategory =
   'fishingRod' | 'fishingLine' | 'hook' | 'bucket' | 'boat' | 'weight' | 'lantern' | 'bait'
@@ -23,6 +24,8 @@ export interface UpgradeTier {
   value: number
   /** Second stat: line strength (lines) or fish per reel (hooks). */
   extra?: number
+  /** Crafted at the Smuggler's Workshop (never sold in the Shop): also costs these materials. */
+  materials?: MaterialCounts
 }
 
 export const CATEGORY_INFO: Record<UpgradeCategory, { label: string; statLabel: string }> = {
@@ -59,6 +62,14 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
     },
     { name: 'Dyneema Line', description: 'Ultra-strong synthetic fibre', cost: 600, value: 1000, extra: 6 },
     { name: 'Mythril Line', description: 'Legendary strength and length', cost: 1500, value: 2000, extra: 8 },
+    {
+      name: 'Leviathan Line',
+      description: 'Spun from ice and rig cable',
+      cost: 4000,
+      value: 2000,
+      extra: 12,
+      materials: { glacier_ice: 4, rig_scrap: 4 },
+    },
   ],
   // value = hook hitbox size in px
   hook: [
@@ -67,6 +78,14 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
     { name: 'Treble Hook', description: 'Triple hook design', cost: 150, value: 16, extra: 3 },
     { name: 'Circle Hook', description: 'Wide gape, rarely misses', cost: 400, value: 20, extra: 4 },
     { name: 'Golden Hook', description: 'Legendary hook of legends', cost: 1200, value: 26, extra: 5 },
+    {
+      name: 'Coral Crown Hook',
+      description: 'Seven barbs of living coral',
+      cost: 3500,
+      value: 30,
+      extra: 7,
+      materials: { coral_shard: 5, driftwood: 3 },
+    },
   ],
   // value = capacity in kg
   bucket: [
@@ -91,6 +110,13 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
     { name: 'Iron Sinker', description: 'Plunges past the small fry', cost: 350, value: 80 },
     { name: 'Anchor Weight', description: 'Borrowed from a bigger boat', cost: 900, value: 160 },
     { name: 'Abyssal Plumb', description: 'It wants to go down', cost: 2200, value: 300 },
+    {
+      name: 'Rig Anchor',
+      description: "Cut loose from one of Linus's rigs",
+      cost: 4500,
+      value: 500,
+      materials: { rig_scrap: 6 },
+    },
   ],
   // value = fraction of the darkness removed
   lantern: [
@@ -99,6 +125,13 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
     { name: 'Oil Lantern', description: 'Steady light below', cost: 300, value: 0.3 },
     { name: 'Storm Lantern', description: 'Built for black water', cost: 800, value: 0.5 },
     { name: 'Star Lantern', description: 'Turns the deep to dusk', cost: 2000, value: 0.7 },
+    {
+      name: 'Moonlight Lantern',
+      description: 'Silver light, no shadows',
+      cost: 5000,
+      value: 0.9,
+      materials: { moon_silver: 3, coral_shard: 2 },
+    },
   ],
   // value = number of baits owned (the first n of BAIT_IDS)
   bait: [
@@ -110,7 +143,10 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
   ],
 }
 
-export const MAX_UPGRADE_LEVEL = 5
+/** Highest level the Shop sells; levels beyond it are crafted at the Workshop. */
+export const MAX_SHOP_LEVEL = 5
+
+export const maxLevel = (category: UpgradeCategory): number => UPGRADES[category].length
 
 /** Tier for a 1-based level, or undefined if out of range. */
 export const getTier = (category: UpgradeCategory, level: number): UpgradeTier | undefined =>

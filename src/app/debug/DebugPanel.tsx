@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { clearSave } from '../../state/persistence'
-import { devAddGold, resetProgress } from '../../state/playerSlice'
+import { devAddGold, devOpenWorkshop, resetProgress } from '../../state/playerSlice'
 import { selectGold, selectScreen, selectUpgrades } from '../../state/selectors'
 import { formatGold } from '../format'
 import { useHudSnapshot } from '../hooks'
@@ -64,6 +64,9 @@ function DebugContents({ onClose }: { onClose: () => void }) {
       <div className="debug__actions">
         <button type="button" className="btn btn--small" onClick={() => dispatch(devAddGold(1000))}>
           +1000 gold
+        </button>
+        <button type="button" className="btn btn--small" onClick={() => dispatch(devOpenWorkshop())}>
+          Open workshop
         </button>
         <button type="button" className="btn btn--small btn--danger" onClick={reset}>
           Reset progress

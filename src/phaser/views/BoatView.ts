@@ -1,4 +1,6 @@
 import Phaser from 'phaser'
+import { dressBoatSheet } from '../../art/boatArt'
+import type { Look } from '../../game/config/cosmetics'
 import { WORLD_WIDTH } from '../../game/units'
 import { ANIMS, BOAT, BOAT_SHEET, TEXTURES, type Point } from '../assets'
 import { Layer } from '../layers'
@@ -19,12 +21,13 @@ export const rodTipFor = (centreY: number): Point => ({
 export class BoatView {
   private readonly sprite: Phaser.GameObjects.Sprite
 
-  constructor(scene: Phaser.Scene, centreY: number) {
+  constructor(scene: Phaser.Scene, centreY: number, look: Look) {
+    const texture = dressedTexture(scene, look)
     this.sprite = scene.add
-      .sprite(BOAT_X, centreY, TEXTURES.boat, 0)
+      .sprite(BOAT_X, centreY, texture, 0)
       .setScale(BOAT_SHEET.scale)
       .setDepth(Layer.Boat)
-      .play(ANIMS.boatIdle)
+      .play(`${ANIMS.boatIdle}-${texture}`)
   }
 
   update(centreY: number): void {
@@ -38,4 +41,35 @@ export class BoatView {
   destroy(): void {
     this.sprite.destroy()
   }
+}
+
+/** The boat sheet with this look baked in, plus its idle animation; built on first use. Returns the texture key. */
+function dressedTexture(scene: Phaser.Scene, look: Look): string {
+  const key = `${TEXTURES.boat}-${look.hat ?? 'bare'}-${look.paint ?? 'plain'}`
+  if (scene.textures.exists(key)) return key
+  const source = scene.textures.get(TEXTURES.boat).getSourceImage() as HTMLImageElement
+  const { width, height } = source
+  const texture = scene.textures.createCanvas(key, width, height)
+  if (!texture) throw new Error('could not create the boat texture')
+  const ctx = texture.getContext()
+  ctx.drawImage(source, 0, 0)
+  const image = ctx.getImageData(0, 0, width, height)
+  image.data.set(dressBoatSheet(image.data, width, look))
+  ctx.putImageData(image, 0, 0)
+  texture.refresh()
+  const columns = Math.floor(width / BOAT_SHEET.frameWidth)
+  const frames: { key: string; frame: number }[] = []
+  for (let i = 0; i < BOAT_SHEET.frameCount; i++) {
+    const x = (i % columns) * BOAT_SHEET.frameWidth
+    const y = Math.floor(i / columns) * BOAT_SHEET.frameHeight
+    texture.add(i, 0, x, y, BOAT_SHEET.frameWidth, BOAT_SHEET.frameHeight)
+    frames.push({ key, frame: i })
+  }
+  scene.anims.create({
+    key: `${ANIMS.boatIdle}-${key}`,
+    frames,
+    frameRate: BOAT_SHEET.frameRate,
+    repeat: -1,
+  })
+  return key
 }

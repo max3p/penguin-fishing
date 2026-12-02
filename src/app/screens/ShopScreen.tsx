@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { MATERIAL_IDS, MATERIALS, type MaterialCounts } from '../../game/config/materials'
 import { SPECIES, SPECIES_BY_RARITY } from '../../game/config/species'
 import {
   CATEGORY_INFO,
   describeTierBonus,
-  MAX_UPGRADE_LEVEL,
+  MAX_SHOP_LEVEL,
+  maxLevel,
   UPGRADE_CATEGORIES,
   UPGRADES,
   type UpgradeCategory,
@@ -11,7 +13,13 @@ import {
 } from '../../game/config/shop'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { purchaseUpgrade } from '../../state/playerSlice'
-import { getPurchaseStatus, selectGold, selectShopTab, selectUpgrades } from '../../state/selectors'
+import {
+  getPurchaseStatus,
+  selectGold,
+  selectMaterials,
+  selectShopTab,
+  selectUpgrades,
+} from '../../state/selectors'
 import { setShopTab, type ShopTab } from '../../state/uiSlice'
 import { IconCheck, IconLock } from '../components/icons'
 import { RarityTag } from '../components/RarityTag'
@@ -28,7 +36,12 @@ interface PurchaseToast {
 
 const SHOP_TABS: ShopTab[] = [...UPGRADE_CATEGORIES, 'market']
 
-function CategoryTabs({ active }: { active: ShopTab }) {
+interface PlaceProps {
+  /** The Smuggler's Workshop: everything the Shop sells, plus crafted gear. */
+  workshop: boolean
+}
+
+function CategoryTabs({ active, workshop }: PlaceProps & { active: ShopTab }) {
   const dispatch = useAppDispatch()
   const upgrades = useAppSelector(selectUpgrades)
   const tabs = useRef(new Map<ShopTab, HTMLButtonElement>())
@@ -73,7 +86,7 @@ function CategoryTabs({ active }: { active: ShopTab }) {
               <>
                 <span className="tab__label">{CATEGORY_INFO[category].label}</span>
                 <span className="tab__level">
-                  Lv {upgrades[category]}/{MAX_UPGRADE_LEVEL}
+                  Lv {upgrades[category]}/{workshop ? maxLevel(category) : MAX_SHOP_LEVEL}
                 </span>
               </>
             )}
@@ -108,15 +121,21 @@ function TierStatus({ category, tier, level, onBuy }: TierRowProps) {
           type="button"
           className="btn btn--primary btn--block"
           onClick={() => onBuy(category, level)}
-          aria-label={`Buy ${tier.name} for ${formatGold(tier.cost)}`}
+          aria-label={`${tier.materials ? 'Craft' : 'Buy'} ${tier.name} for ${formatGold(tier.cost)}`}
         >
-          Buy
+          {tier.materials ? 'Craft' : 'Buy'}
         </button>
       )
     case 'tooExpensive':
       return (
         <button type="button" className="btn btn--block" disabled>
           Need {formatGold(tier.cost - gold)} more
+        </button>
+      )
+    case 'needsMaterials':
+      return (
+        <button type="button" className="btn btn--block" disabled>
+          Need materials
         </button>
       )
     case 'locked':
@@ -129,8 +148,15 @@ function TierStatus({ category, tier, level, onBuy }: TierRowProps) {
   }
 }
 
+/** "4 Glacier Ice (have 1), 2 Rig Scrap (have 5)" */
+const describeNeeds = (needed: MaterialCounts, held: MaterialCounts): string =>
+  MATERIAL_IDS.filter((id) => needed[id])
+    .map((id) => `${needed[id]} ${MATERIALS[id].name} (have ${held[id] ?? 0})`)
+    .join(', ')
+
 function TierRow(props: TierRowProps) {
   const { category, tier, level } = props
+  const held = useAppSelector(selectMaterials)
   return (
     <li className="tier plank">
       <span className="tier__level" aria-label={`Level ${level}`}>
@@ -140,6 +166,7 @@ function TierRow(props: TierRowProps) {
         <h3 className="tier__name">{tier.name}</h3>
         <p className="tier__desc">{tier.description}</p>
         <p className="tier__bonus">{describeTierBonus(category, tier)}</p>
+        {tier.materials && <p className="tier__desc">Needs {describeNeeds(tier.materials, held)}</p>}
       </div>
       <p className="tier__cost">{tier.cost === 0 ? 'Free' : formatGold(tier.cost)}</p>
       <div className="tier__status">
@@ -160,11 +187,13 @@ function usePurchaseToast() {
   return [toast, show] as const
 }
 
-/** What Linus pays for each species. Read-only: fish are sold automatically when a trip ends. */
-function MarketPanel() {
+/** What the buyer pays for each species. Read-only: fish are sold automatically when a trip ends. */
+function MarketPanel({ workshop }: PlaceProps) {
   return (
     <>
-      <p className="shop-panel__summary">Linus buys your whole catch when you return. Rarer fish pay more.</p>
+      <p className="shop-panel__summary">
+        {workshop ? 'Barnacle' : 'Linus'} buys your whole catch when you return. Rarer fish pay more.
+      </p>
       <ul className="tier-list">
         {SPECIES_BY_RARITY.map((id) => {
           const species = SPECIES[id]
@@ -183,27 +212,29 @@ function MarketPanel() {
   )
 }
 
-function UpgradePanel({ category }: { category: UpgradeCategory }) {
+function UpgradePanel({ category, workshop }: PlaceProps & { category: UpgradeCategory }) {
   const dispatch = useAppDispatch()
   const store = useAppStore()
   const level = useAppSelector((s) => s.player.upgrades[category])
+  const tiers = UPGRADES[category].filter((tier) => workshop || !tier.materials)
   const [toast, showToast] = usePurchaseToast()
 
   const buy = (cat: UpgradeCategory, tierLevel: number) => {
     dispatch(purchaseUpgrade({ category: cat }))
     // The reducer validates the purchase; only announce it if it actually went through.
     if (store.getState().player.upgrades[cat] === tierLevel) {
-      showToast(`Purchased ${UPGRADES[cat][tierLevel - 1].name}`)
+      const { name, materials } = UPGRADES[cat][tierLevel - 1]
+      showToast(`${materials ? 'Crafted' : 'Purchased'} ${name}`)
     }
   }
 
   return (
     <>
       <p className="shop-panel__summary">
-        {CATEGORY_INFO[category].statLabel}: level {level} of {MAX_UPGRADE_LEVEL}
+        {CATEGORY_INFO[category].statLabel}: level {level} of {tiers.length}
       </p>
       <ul className="tier-list">
-        {UPGRADES[category].map((tier, i) => (
+        {tiers.map((tier, i) => (
           <TierRow key={tier.name} category={category} tier={tier} level={i + 1} onBuy={buy} />
         ))}
       </ul>
@@ -219,14 +250,18 @@ function UpgradePanel({ category }: { category: UpgradeCategory }) {
   )
 }
 
-export function ShopScreen() {
+export function ShopScreen({ workshop = false }: Partial<PlaceProps>) {
   const tab = useAppSelector(selectShopTab)
   return (
     <section className="screen screen--menu" aria-labelledby="shop-title">
-      <ScreenHeader id="shop-title" title="Shop" />
-      <CategoryTabs active={tab} />
+      <ScreenHeader id="shop-title" title={workshop ? 'Workshop' : 'Shop'} />
+      <CategoryTabs active={tab} workshop={workshop} />
       <div className="shop-panel" id="shop-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
-        {tab === 'market' ? <MarketPanel /> : <UpgradePanel category={tab} />}
+        {tab === 'market' ? (
+          <MarketPanel workshop={workshop} />
+        ) : (
+          <UpgradePanel category={tab} workshop={workshop} />
+        )}
       </div>
     </section>
   )

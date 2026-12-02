@@ -539,6 +539,81 @@ button {
   text-align: right;
 }
 
+/* Three-part list rows used by the museum, villagers and wardrobe. */
+.list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(2 * var(--px)) calc(8 * var(--px));
+  padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(3 * var(--px));
+}
+
+.list-row--dim {
+  background: var(--c-plank-dark);
+  box-shadow: none;
+  color: var(--c-muted);
+}
+
+.list-row__note {
+  color: var(--c-muted);
+}
+
+.list-row__reward {
+  color: var(--c-gold);
+}
+
+.trophy {
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--px));
+}
+
+.mini-tabs {
+  display: flex;
+  gap: calc(6 * var(--px));
+}
+
+.wardrobe {
+  display: grid;
+  grid-template-columns: calc(144 * var(--px)) minmax(0, 1fr);
+  gap: calc(8 * var(--px));
+  flex: 1;
+  min-height: 0;
+}
+
+.wardrobe__side {
+  display: grid;
+  align-content: start;
+  gap: calc(6 * var(--px));
+}
+
+.wardrobe__preview {
+  display: grid;
+  place-items: center;
+  background: #8fc6de;
+}
+
+.wardrobe__preview canvas {
+  width: calc(128 * var(--px));
+  height: calc(128 * var(--px));
+  image-rendering: pixelated;
+}
+
+.wardrobe__name {
+  display: grid;
+  gap: calc(2 * var(--px));
+  padding: calc(4 * var(--px)) calc(6 * var(--px));
+}
+
+.wardrobe__name input {
+  width: 100%;
+  padding: calc(2 * var(--px)) calc(3 * var(--px));
+  border: var(--px) solid var(--c-charcoal);
+  background: var(--c-plank-highlight);
+  color: var(--c-charcoal);
+  font: inherit;
+}
+
 .stats {
   padding: calc(2 * var(--px)) calc(6 * var(--px)) calc(4 * var(--px));
 }

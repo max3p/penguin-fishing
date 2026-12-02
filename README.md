@@ -63,6 +63,7 @@ src/
     config/           Species, areas, shop tiers, tuning — all typed data
     sim/              Fixed-timestep simulation: world gen, hook, fish, collision
     bridge.ts         Typed event channel between Phaser and React
+  art/                Pixel work shared by the game and the menus (boat paint, hats)
   phaser/             Rendering of the fishing world (scenes, views, input)
   assets/             Sprites (game) and ui/ (menu art — see docs/art-spec.md)
 ```

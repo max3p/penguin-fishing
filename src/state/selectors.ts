@@ -1,8 +1,11 @@
 import { createSelector } from '@reduxjs/toolkit'
 import { AREA_ORDER, type AreaId } from '../game/config/areas'
-import { getTier, MAX_UPGRADE_LEVEL, type UpgradeTier } from '../game/config/shop'
+import { getQuest, isQuestOffered, QUEST_IDS } from '../game/config/quests'
+import { isMarketClosed } from '../game/config/story'
+import { getTier, type UpgradeTier } from '../game/config/shop'
 import { deriveLoadout, effectiveDepthLimitM, isAreaUnlocked, ownedBaits } from '../game/loadout'
 import type { UpgradeCategory } from '../game/types'
+import { hasMaterials } from './playerSlice'
 import type { RootState } from './store'
 
 export const selectGold = (s: RootState) => s.player.gold
@@ -33,7 +36,7 @@ export const selectAreaOptions = createSelector([selectLoadout], (loadout): Area
   })),
 )
 
-export type PurchaseStatus = 'owned' | 'available' | 'tooExpensive' | 'locked'
+export type PurchaseStatus = 'owned' | 'available' | 'tooExpensive' | 'needsMaterials' | 'locked'
 
 /** Status of the tier at `level` for the current player. */
 export const getPurchaseStatus = (
@@ -45,10 +48,29 @@ export const getPurchaseStatus = (
   if (level <= current) return 'owned'
   if (level > current + 1) return 'locked'
   const tier = getTier(category, level)
+  if (tier?.materials && !hasMaterials(state.player.materials, tier.materials)) return 'needsMaterials'
   return tier && state.player.gold >= tier.cost ? 'available' : 'tooExpensive'
 }
 
-export const selectNextTier = (state: RootState, category: UpgradeCategory): UpgradeTier | undefined => {
-  const current = state.player.upgrades[category]
-  return current >= MAX_UPGRADE_LEVEL ? undefined : getTier(category, current + 1)
-}
+export const selectNextTier = (state: RootState, category: UpgradeCategory): UpgradeTier | undefined =>
+  getTier(category, state.player.upgrades[category] + 1)
+
+export const selectMarketClosed = (s: RootState) => isMarketClosed(s.player.stats.deepestM)
+export const selectLook = (s: RootState) => s.player.look
+export const selectCosmetics = (s: RootState) => s.player.cosmetics
+export const selectBoatName = (s: RootState) => s.player.boatName
+
+const selectQuestLog = (s: RootState) => s.player.quests
+
+/** Quests on offer: claimable first, then in progress, then done. */
+export const selectQuests = createSelector([selectQuestLog, selectLoadout], (log, { boatLevel }) => {
+  const rank = { ready: 0, active: 1, claimed: 2 }
+  return QUEST_IDS.filter((id) => isQuestOffered(id, boatLevel))
+    .map((id) => {
+      const { progress = 0, claimed = false } = log[id] ?? {}
+      const ready = progress >= getQuest(id).goal.count
+      const status: keyof typeof rank = claimed ? 'claimed' : ready ? 'ready' : 'active'
+      return { id, progress, status }
+    })
+    .sort((a, b) => rank[a.status] - rank[b.status])
+})

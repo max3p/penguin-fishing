@@ -9,6 +9,9 @@ import { useStageLayout } from './pixelStage'
 import { AreaSelectScreen } from './screens/AreaSelectScreen'
 import { ResultsScreen } from './screens/ResultsScreen'
 import { ShopScreen } from './screens/ShopScreen'
+import { MuseumScreen } from './screens/MuseumScreen'
+import { VillagersScreen } from './screens/VillagersScreen'
+import { WardrobeScreen } from './screens/WardrobeScreen'
 import { VillageScreen } from './screens/VillageScreen'
 
 function ActiveScreen({ screen }: { screen: Screen }) {
@@ -19,6 +22,14 @@ function ActiveScreen({ screen }: { screen: Screen }) {
       return <AreaSelectScreen />
     case 'shop':
       return <ShopScreen />
+    case 'workshop':
+      return <ShopScreen workshop />
+    case 'museum':
+      return <MuseumScreen />
+    case 'villagers':
+      return <VillagersScreen />
+    case 'wardrobe':
+      return <WardrobeScreen />
     case 'fishing':
       return <FishingHud />
     case 'results':

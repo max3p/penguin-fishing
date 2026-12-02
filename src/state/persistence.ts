@@ -1,11 +1,21 @@
 import { isAreaId } from '../game/config/areas'
+import { AREA_ORDER } from '../game/config/areas'
+import {
+  BOAT_NAME_MAX,
+  COSMETIC_IDS,
+  COSMETICS,
+  type CosmeticKind,
+  type Look,
+} from '../game/config/cosmetics'
+import { getQuest, QUEST_IDS, type QuestLog } from '../game/config/quests'
+import type { DeepestDepths } from '../game/config/story'
 import { SPECIES } from '../game/config/species'
 import { MATERIAL_IDS, type MaterialCounts } from '../game/config/materials'
 import { DEFAULT_UPGRADES, isValidUpgradeLevels, ownedBaits } from '../game/loadout'
 import { createInitialPlayerState, type PlayerState } from './playerSlice'
 
 export const SAVE_KEY = 'penguin-fishing/save'
-export const SAVE_VERSION = 2
+export const SAVE_VERSION = 3
 
 interface SaveFile {
   version: typeof SAVE_VERSION
@@ -21,6 +31,29 @@ function parseMaterials(raw: unknown): MaterialCounts {
   for (const id of MATERIAL_IDS) {
     const n = (raw as Record<string, unknown>)[id]
     if (isFiniteNonNeg(n) && n >= 1) out[id] = Math.floor(n)
+  }
+  return out
+}
+
+const asRecord = (raw: unknown): Record<string, unknown> =>
+  typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+
+function parseQuests(raw: unknown): QuestLog {
+  const out: QuestLog = {}
+  for (const id of QUEST_IDS) {
+    const q = asRecord(asRecord(raw)[id])
+    if (!isFiniteNonNeg(q.progress)) continue
+    const progress = Math.min(getQuest(id).goal.count, Math.floor(q.progress))
+    out[id] = { progress, claimed: q.claimed === true }
+  }
+  return out
+}
+
+function parseDeepest(raw: unknown): DeepestDepths {
+  const out: DeepestDepths = {}
+  for (const id of AREA_ORDER) {
+    const depth = asRecord(raw)[id]
+    if (isFiniteNonNeg(depth)) out[id] = depth
   }
   return out
 }
@@ -61,8 +94,14 @@ export function parsePlayer(raw: unknown): PlayerState | undefined {
           ...p.lastTrip,
           loot: parseMaterials((p.lastTrip as { loot?: unknown }).loot),
           lineBroken: (p.lastTrip as { lineBroken?: unknown }).lineBroken === true,
+          maxDepthM: isFiniteNonNeg(asRecord(p.lastTrip).maxDepthM) ? asRecord(p.lastTrip).maxDepthM : 0,
         } as PlayerState['lastTrip'])
       : null
+
+  const ownedRaw = Array.isArray(p.cosmetics) ? (p.cosmetics as unknown[]) : []
+  const cosmetics = COSMETIC_IDS.filter((id) => ownedRaw.includes(id))
+  const worn = (kind: CosmeticKind): Look['hat'] =>
+    cosmetics.find((id) => COSMETICS[id].kind === kind && id === asRecord(p.look)[kind]) ?? null
 
   return {
     gold: Math.floor(p.gold),
@@ -72,7 +111,12 @@ export function parsePlayer(raw: unknown): PlayerState | undefined {
       fishCaught: isFiniteNonNeg(stats.fishCaught) ? stats.fishCaught : base.stats.fishCaught,
       totalEarned: isFiniteNonNeg(stats.totalEarned) ? stats.totalEarned : base.stats.totalEarned,
       bestCatchKg: best,
+      deepestM: parseDeepest(stats.deepestM),
     },
+    quests: parseQuests(p.quests),
+    cosmetics,
+    look: { hat: worn('hat'), paint: worn('paint') },
+    boatName: typeof p.boatName === 'string' ? p.boatName.slice(0, BOAT_NAME_MAX) : '',
     materials: parseMaterials(p.materials),
     equippedBait: ownedBaits(p.upgrades).find((b) => b === p.equippedBait) ?? null,
     lastTrip,
@@ -86,7 +130,8 @@ export function migrateSave(raw: unknown): PlayerState | undefined {
   switch (version) {
     case 1:
       return parsePlayer(migrateV1((raw as { player?: unknown }).player))
-    case 2:
+    case 2: // v2 -> v3 only adds fields (quests, cosmetics, boat name, depths), which parsePlayer defaults
+    case 3:
       return parsePlayer((raw as { player?: unknown }).player)
     default:
       return undefined

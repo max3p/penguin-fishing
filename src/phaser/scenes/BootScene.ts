@@ -1,6 +1,5 @@
 import Phaser from 'phaser'
 import {
-  ANIMS,
   BOAT_SHEET,
   FISH_ART,
   FISH_SHEET,
@@ -47,20 +46,9 @@ export class BootScene extends Phaser.Scene {
   create(): void {
     this.buildFishTextures()
     this.buildHookTextures()
-    this.createBoatAnimation()
 
     this.scene.stop()
     this.game.events.emit(BOOT_COMPLETE_EVENT)
-  }
-
-  private createBoatAnimation(): void {
-    if (this.anims.exists(ANIMS.boatIdle)) return
-    this.anims.create({
-      key: ANIMS.boatIdle,
-      frames: this.anims.generateFrameNumbers(TEXTURES.boat, { start: 0, end: BOAT_SHEET.frameCount - 1 }),
-      frameRate: BOAT_SHEET.frameRate,
-      repeat: -1,
-    })
   }
 
   /**

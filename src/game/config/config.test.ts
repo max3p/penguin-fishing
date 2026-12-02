@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { AREA_ORDER, AREAS, subZoneAt, subZoneIndexAt } from './areas'
-import { MAX_UPGRADE_LEVEL, UPGRADE_CATEGORIES, UPGRADES } from './shop'
+import { MAX_SHOP_LEVEL, UPGRADE_CATEGORIES, UPGRADES } from './shop'
 import { RARITIES, RARITY_LABEL, SPECIES, SPECIES_BY_RARITY, SPECIES_IDS, type SpeciesDef } from './species'
 import { TUNING } from './tuning'
 import { deriveLoadout, DEFAULT_UPGRADES } from '../loadout'
@@ -101,7 +101,7 @@ describe('rarity', () => {
 describe('rod', () => {
   it('limits fish size, growing with every tier', () => {
     const sizes = UPGRADES.fishingRod.map((t) => t.value)
-    expect(sizes).toHaveLength(MAX_UPGRADE_LEVEL)
+    expect(sizes).toHaveLength(MAX_SHOP_LEVEL)
     sizes.forEach((v, i) => {
       if (i > 0) expect(v).toBeGreaterThan(sizes[i - 1])
     })
@@ -112,7 +112,7 @@ describe('rod', () => {
   })
 
   it('lands every species at the top tier, even the biggest roll', () => {
-    const best = UPGRADES.fishingRod[MAX_UPGRADE_LEVEL - 1].value
+    const best = UPGRADES.fishingRod[MAX_SHOP_LEVEL - 1].value
     for (const id of SPECIES_IDS) {
       expect(SPECIES[id].maxWeightKg * (1 + TUNING.fish.weightVariation)).toBeLessThanOrEqual(best)
     }
@@ -152,7 +152,8 @@ describe('phase 2 content', () => {
   })
 
   it.each(UPGRADE_CATEGORIES)('%s has a full set of tiers, the first one free', (category) => {
-    expect(UPGRADES[category]).toHaveLength(MAX_UPGRADE_LEVEL)
+    expect(UPGRADES[category].filter((t) => !t.materials)).toHaveLength(MAX_SHOP_LEVEL)
+    expect(UPGRADES[category].slice(MAX_SHOP_LEVEL).every((t) => t.materials)).toBe(true)
     expect(UPGRADES[category][0].cost).toBe(0)
   })
 })

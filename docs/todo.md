@@ -44,13 +44,14 @@ Small changes that make later work build on the right foundations.
 
 ## Phase 3: Village and economy
 
-- [ ] **Shop (Linus):** closes for good in Act 4 (selling stays automatic; the Workshop buys fish from then on).
-- [ ] **Smuggler's Workshop** (unlocks in Act 4): buys fish, sells all the old items plus top-tier gear crafted from
-      loot catches and gold.
-- [ ] **Fish Museum:** one trophy per species with its record catch, one per leviathan, and a cutscene replay menu
-      (the screen is a "Coming soon" stub today).
-- [ ] **Side quests** from villagers (e.g. "Catch a striped krakenfish") with unique rewards.
-- [ ] **Customization:** hats for Max, boat paint jobs, naming your boat.
+- [x] **Shop (Linus):** closes for good once the hook reaches 450 m in the Deep Ocean (story 4.1). Selling stays
+      automatic.
+- [x] **Smuggler's Workshop:** opens when the Shop closes. Sells everything the Shop did, plus four crafted tiers
+      (line, hook, weight, lantern) that cost gold and materials.
+- [x] **Fish Museum:** one trophy per species with its record catch. The leviathan hall and cutscene replay are there
+      but empty until Phases 4 and 5.
+- [x] **Side quests:** eight, offered as the boat reaches each zone, with unique hats and paints as rewards.
+- [x] **Customization:** hats, boat paint and a boat name in the Wardrobe.
 
 ## Phase 4: Bosses and progression
 
@@ -58,6 +59,7 @@ Small changes that make later work build on the right foundations.
       This is the biggest new system: it needs its own sim rules and scene flow.
 - [ ] Five boss fights: Emperor Frostfin, Glacier Wyrm, Coral Serpent (at night), Rig-Corrupted Leviathan, and
       Thalassa (final).
+- [ ] Fill the museum's leviathan hall: one trophy per leviathan calmed.
 - [ ] Gate zones on **boss defeats plus boat tier**, not boat tier alone.
 - [ ] Collectible Tidestones and the Moonpearl as story items.
 - [ ] Per-zone content: terrain and palette, hazards, spawn tables, depth floors.
@@ -68,6 +70,7 @@ Small changes that make later work build on the right foundations.
       zoom, bob). Content comes from data so story.md maps directly to it.
 - [ ] **Trigger system:** NEW GAME, DEPTH, MAX DEPTH, AUTO, VILLAGE. Add story flags to the save (cutscenes seen,
       bosses beaten, unlocks).
+- [ ] **Cutscene replay** in the museum's Memories hall.
 - [ ] The **map UI** for new-zone unlocks and the message-in-a-bottle letters from Cassandra.
 - [ ] Script all 26 cutscenes from story.md.
 - [ ] **Resolve the open design notes in story.md:** how Max is locked out of the shop in Act 4, and a stronger

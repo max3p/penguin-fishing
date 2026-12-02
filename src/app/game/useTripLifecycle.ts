@@ -27,12 +27,12 @@ export function useTripLifecycle(controller: FishingController | null): void {
 
   useEffect(
     () =>
-      gameEvents.on('tripEnded', ({ areaId, fish, loot, lineBroken }) => {
+      gameEvents.on('tripEnded', ({ areaId, fish, loot, lineBroken, maxDepthM }) => {
         // No trip of ours is running: it was abandoned (see below), so there is nothing to credit.
         if (activeTrip.current === null) return
         activeTrip.current = null
         gameEvents.reset()
-        dispatch(tripCompleted(areaId, fish, { loot, lineBroken }))
+        dispatch(tripCompleted(areaId, fish, { loot, lineBroken, maxDepthM }))
       }),
     [dispatch],
   )
@@ -46,7 +46,12 @@ export function useTripLifecycle(controller: FishingController | null): void {
       if (activeTrip.current === null && controller) {
         activeTrip.current = { areaId: fishingAreaId, controller }
         gameEvents.reset() // no stale HUD snapshot from a previous trip
-        controller.startFishing({ areaId: fishingAreaId, loadout: selectLoadout(store.getState()) })
+        const state = store.getState()
+        controller.startFishing({
+          areaId: fishingAreaId,
+          loadout: selectLoadout(state),
+          look: state.player.look,
+        })
       }
     } else if (activeTrip.current !== null) {
       const orphan = activeTrip.current

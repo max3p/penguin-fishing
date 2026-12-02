@@ -7,7 +7,8 @@ import { resetProgress, tripCompleted } from './playerSlice'
  * Which screen the React UI shows. 'fishing' means the Phaser fishing scene is running with the HUD
  * overlaid; every other screen is an opaque React page.
  */
-export type Screen = 'village' | 'shop' | 'areaSelect' | 'fishing' | 'results'
+export type Screen =
+  'village' | 'shop' | 'workshop' | 'museum' | 'villagers' | 'wardrobe' | 'areaSelect' | 'fishing' | 'results'
 
 /** A tab of the shop: one per upgrade category, plus the read-only market price board. */
 export type ShopTab = UpgradeCategory | 'market'

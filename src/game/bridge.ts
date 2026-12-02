@@ -7,6 +7,7 @@
  * Neither side imports the other directly.
  */
 import type { AreaId } from './config/areas'
+import type { Look } from './config/cosmetics'
 import type { MaterialCounts } from './config/materials'
 import type { Loadout } from './loadout'
 import type { CaughtFish } from './types'
@@ -98,6 +99,8 @@ export interface TripEnded {
   fish: CaughtFish[]
   loot: MaterialCounts
   lineBroken: boolean
+  /** Deepest the hook went, whole m. */
+  maxDepthM: number
 }
 
 export interface GameEvents {
@@ -117,6 +120,7 @@ export const gameEvents = createEmitter<GameEvents>()
 export interface StartFishingParams {
   areaId: AreaId
   loadout: Loadout
+  look: Look
 }
 
 export interface FishingController {

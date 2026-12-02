@@ -207,6 +207,7 @@ export const AREAS = {
         { species: 'bass', minDepthM: 150, maxDepthM: 700, weight: 3 },
         { species: 'sole', minDepthM: 200, maxDepthM: 700, weight: 2 },
         { species: 'anglerfish', minDepthM: 280, maxDepthM: 900, weight: 2 },
+        { species: 'krakenfish', minDepthM: 200, maxDepthM: 900, weight: 0.5 },
         { species: 'tuna', minDepthM: 400, maxDepthM: 900, weight: 1 },
         { species: 'ironjaw', minDepthM: 450, maxDepthM: 900, weight: 1 },
         { species: 'oarfish', minDepthM: 500, maxDepthM: 900, weight: 1 },

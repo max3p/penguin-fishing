@@ -387,6 +387,18 @@ export const SPECIES = {
     valuePerKg: 100,
     color: 0xcfe3ff,
   },
+  krakenfish: {
+    name: 'Striped Krakenfish',
+    rarity: 'rare',
+    behavior: 'aggressive',
+    minLengthPx: 60,
+    maxLengthPx: 100,
+    maxWeightKg: 7,
+    minSpeedMps: 2,
+    maxSpeedMps: 5,
+    valuePerKg: 37,
+    color: 0xb07ad0,
+  },
 } satisfies Record<string, SpeciesDef>
 
 export type SpeciesId = keyof typeof SPECIES

@@ -29,4 +29,6 @@ export interface TripResult {
   loot: MaterialCounts
   /** The line snapped, which ended the trip. */
   lineBroken: boolean
+  /** Deepest the hook went, whole m. */
+  maxDepthM: number
 }

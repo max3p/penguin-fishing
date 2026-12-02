@@ -40,6 +40,7 @@ describe('tripCompleted', () => {
       endedAt: 123,
       loot: {},
       lineBroken: false,
+      maxDepthM: 0,
     })
     expect(player.stats).toMatchObject({ tripsCompleted: 1, fishCaught: 2, totalEarned: 45 })
     expect(player.stats.bestCatchKg.atlantic_cod).toBe(3.2)

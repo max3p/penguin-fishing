@@ -122,6 +122,10 @@ Fish are **sold automatically** when a trip ends (there is always a vendor buyin
 separate sell screen. The shop's Market tab is a read-only price board. Every species has a rarity (Common to
 Legendary) and every area has named depth bands (`subZones`, deeper zones have more).
 
+Village: quests, cosmetics and story triggers are data in `src/game/config/` (`quests`, `cosmetics`, `story`). The
+market closing is derived from `stats.deepestM`, not stored. Upgrade tiers with `materials` are Workshop-only. Hats
+and boat paint are baked into the boat sheet by `src/art/boatArt.ts`, shared by Phaser and the Wardrobe preview.
+
 Hazards and chests live in `src/game/sim/encounters.ts`, fish reactions in `sim/fish.ts`, and line strength and loot
 in `FishingSession`.
 

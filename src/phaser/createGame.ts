@@ -65,7 +65,7 @@ export function createGame(parent: HTMLElement): GameHandle {
           // The trip was requested but never got to start (still booting): end it with an empty bucket.
           const { areaId } = pending
           pending = null
-          gameEvents.emit('tripEnded', { areaId, fish: [], loot: {}, lineBroken: false })
+          gameEvents.emit('tripEnded', { areaId, fish: [], loot: {}, lineBroken: false, maxDepthM: 0 })
           return
         }
         runningScene()?.finishTrip()
