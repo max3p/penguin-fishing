@@ -2,6 +2,7 @@ import type { AreaDef } from '../config/areas'
 import { getSpecies, type SpeciesId } from '../config/species'
 import { TUNING } from '../config/tuning'
 import { toMeters, toPx, WATER_LEVEL_Y } from '../units'
+import { bites } from './collision'
 import { hashSeed, mulberry32, pickWeighted, randRange, type Rng } from './rng'
 import type { CreateFishPopulation, FishHookInfo, FishModel, FishState, FishView, WorldModel } from './types'
 
@@ -196,6 +197,45 @@ class FishPopulation implements FishModel {
     return Math.sin(this.simTime * (0.5 + speedPx / 100) + bobPhase) * TUNING.fish.bobAmplitudePx
   }
 
+  /** Swim for one step, reacting to a falling hook. Moves x / dir and returns the change in base y. */
+  private reactToHook(f: FishState, baseY: number, dt: number, hook: FishHookInfo | null): number {
+    const t = TUNING.fish
+    const sp = getSpecies(f.species)
+    const bait = hook?.bait ?? null
+    const lured = bait !== null && sp.bait === bait
+    const dist = hook?.attracting ? Math.hypot(hook.x - f.x, hook.y - f.y) : Infinity
+    let radius: number = t.attractRadiusPx
+    let speed = f.speedPx
+    let speedY: number = t.attractSpeedPx
+    let toward: 1 | -1 = 1
+    if (sp.behavior === 'skittish' && !lured) {
+      radius = t.fleeRadiusPx
+      speed *= t.fleeSpeedMultiplier
+      speedY = t.reactSpeedYPx
+      toward = -1
+    } else if (sp.behavior === 'aggressive') {
+      radius = t.chargeRadiusPx
+      speed *= t.chargeSpeedMultiplier
+      speedY = t.reactSpeedYPx
+    }
+    if (lured) radius = Math.max(radius, t.baitRadiusPx)
+
+    if (!hook || dist >= radius || !bites(f.species, bait)) {
+      f.x += f.dir * f.speedPx * dt
+      return 0
+    }
+    const dx = hook.x - f.x
+    const dy = hook.y - baseY
+    if (toward === -1) {
+      f.dir = dx > 0 ? -1 : 1
+      f.x += f.dir * speed * dt
+      return (dy > 0 ? -1 : 1) * speedY * dt
+    }
+    if (dx !== 0) f.dir = dx > 0 ? 1 : -1
+    f.x += Math.sign(dx) * Math.min(Math.abs(dx), speed * dt)
+    return Math.sign(dy) * Math.min(Math.abs(dy), speedY * dt)
+  }
+
   private moveFish(f: FishState, dt: number, world: WorldModel, hook: FishHookInfo | null): void {
     const t = TUNING.fish
     f.prevX = f.x
@@ -205,14 +245,8 @@ class FishPopulation implements FishModel {
     if (f.scaredMs > 0) {
       f.scaredMs = Math.max(0, f.scaredMs - dt * 1000)
       f.x += f.dir * f.speedPx * t.scaredSpeedMultiplier * dt
-    } else if (hook?.attracting && Math.hypot(hook.x - f.x, hook.y - f.y) < t.attractRadiusPx) {
-      const dx = hook.x - f.x
-      const dy = hook.y - baseY
-      if (dx !== 0) f.dir = dx > 0 ? 1 : -1
-      f.x += Math.sign(dx) * Math.min(Math.abs(dx), f.speedPx * dt)
-      baseY += Math.sign(dy) * Math.min(Math.abs(dy), t.attractSpeedPx * dt)
     } else {
-      f.x += f.dir * f.speedPx * dt
+      baseY += this.reactToHook(f, baseY, dt, hook)
     }
 
     const minBase = WATER_LEVEL_Y + toPx(t.minSpawnDepthM)

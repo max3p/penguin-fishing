@@ -65,6 +65,7 @@ filtering, so no element can end up higher- or lower-res than another.
 ## Determinism
 
 - Terrain is a pure function of `(seed, y)` (multi-octave value noise), so it is never stored or regenerated.
+- Hazards and chests use the same chunks as fish, with their own seed.
 - Fish spawn in vertical chunks seeded by `(seed, chunkIndex)`; chunks far from the camera are culled and respawn
   identically (minus fish already caught).
 

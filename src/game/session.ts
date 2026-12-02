@@ -1,4 +1,7 @@
 import type { AreaId } from './config/areas'
+import type { MaterialCounts, MaterialId } from './config/materials'
+import { getSpecies } from './config/species'
+import { TUNING } from './config/tuning'
 import type { FishState } from './sim/types'
 import type { CaughtFish } from './types'
 
@@ -11,17 +14,23 @@ export const MIN_FISH_WEIGHT_KG = 0.05
 export class FishingSession {
   private readonly caught: CaughtFish[] = []
   private nextIndex = 0
+  private readonly found: MaterialCounts = {}
+  private _lineHp: number
+  private graceMs = 0
 
   readonly areaId: AreaId
   /** May be Infinity. */
   readonly capacityKg: number
   /** Heaviest fish the rod can land, kg. May be Infinity. */
   readonly maxFishKg: number
+  readonly lineStrength: number
 
-  constructor(areaId: AreaId, capacityKg: number, maxFishKg = Infinity) {
+  constructor(areaId: AreaId, capacityKg: number, maxFishKg = Infinity, lineStrength = 1) {
     this.areaId = areaId
     this.capacityKg = capacityKg
     this.maxFishKg = maxFishKg
+    this.lineStrength = lineStrength
+    this._lineHp = lineStrength
   }
 
   get fish(): readonly CaughtFish[] {
@@ -43,16 +52,40 @@ export class FishingSession {
   get isFull(): boolean {
     return this.remainingKg < MIN_FISH_WEIGHT_KG
   }
+  get loot(): MaterialCounts {
+    return { ...this.found }
+  }
+  addLoot(material: MaterialId): void {
+    this.found[material] = (this.found[material] ?? 0) + 1
+  }
+  get lineHp(): number {
+    return this._lineHp
+  }
+  get lineBroken(): boolean {
+    return this._lineHp <= 0
+  }
+  /** Advance the damage grace period. */
+  tick(dt: number): void {
+    this.graceMs = Math.max(0, this.graceMs - dt * 1000)
+  }
+  /** Hurt the line. Returns false (no damage) during the grace period after the previous hit. */
+  damageLine(amount: number): boolean {
+    if (this.graceMs > 0 || this.lineBroken) return false
+    this.graceMs = TUNING.encounters.graceMs
+    this._lineHp = Math.max(0, this._lineHp - amount)
+    return true
+  }
   canFit(weightKg: number): boolean {
     return weightKg <= this.remainingKg
   }
   /**
    * What happens when the hook touches a fish of this weight: it can be landed, it is too big for the rod
-   * (it breaks free), or it does not fit in what is left of the bucket.
+   * (it breaks free), or it does not fit in what is left of the bucket
+   * once the fish already on the hook (`hookedKg`) are in it.
    */
-  verdict(weightKg: number): CatchVerdict {
+  verdict(weightKg: number, hookedKg = 0): CatchVerdict {
     if (weightKg > this.maxFishKg) return 'tooBig'
-    return this.canFit(weightKg) ? 'ok' : 'noRoom'
+    return this.canFit(Math.round((weightKg + hookedKg) * 100) / 100) ? 'ok' : 'noRoom'
   }
   /** Add a caught fish (caller must check canFit first). Returns the bucket entry. */
   add(fish: FishState): CaughtFish {
@@ -63,6 +96,8 @@ export class FishingSession {
       value: fish.value,
     }
     this.caught.push(entry)
+    const drop = getSpecies(fish.species).drop
+    if (drop) this.addLoot(drop)
     return entry
   }
 }

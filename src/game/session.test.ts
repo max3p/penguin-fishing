@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { TUNING } from './config/tuning'
 import { FishingSession } from './session'
 import type { FishState } from './sim/types'
 
@@ -94,5 +95,29 @@ describe('FishingSession', () => {
     it('has no rod limit by default', () => {
       expect(new FishingSession('frostbite_bay', Infinity).verdict(1000)).toBe('ok')
     })
+  })
+
+  it('counts fish already on the hook against the bucket', () => {
+    const s = new FishingSession('frostbite_bay', 5, 30)
+    expect(s.verdict(2, 3)).toBe('ok')
+    expect(s.verdict(2.01, 3)).toBe('noRoom')
+  })
+
+  it('the line takes damage with a grace period, then snaps', () => {
+    const s = new FishingSession('frostbite_bay', 5, 30, 2)
+    expect(s.damageLine(1)).toBe(true)
+    expect(s.damageLine(1)).toBe(false)
+    expect(s.lineHp).toBe(1)
+    s.tick(TUNING.encounters.graceMs / 1000)
+    expect(s.damageLine(2)).toBe(true)
+    expect(s.lineHp).toBe(0)
+    expect(s.lineBroken).toBe(true)
+  })
+
+  it('special fish drop a material', () => {
+    const s = new FishingSession('shattered_glacier', 50)
+    s.add({ ...fish(1, 5, 50), species: 'wolffish' })
+    s.add(fish(2, 1, 5))
+    expect(s.loot).toEqual({ glacier_ice: 1 })
   })
 })

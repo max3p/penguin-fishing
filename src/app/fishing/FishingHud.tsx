@@ -45,6 +45,9 @@ function DepthPanel({ hud }: { hud: HudSnapshot }) {
       </p>
       <Meter fraction={hud.maxDepthM > 0 ? hud.depthM / hud.maxDepthM : 0} label="Depth" />
       <p className="hud-panel__meta">{hud.subZone}</p>
+      <p className={`hud-panel__meta${hud.lineHp <= 1 ? ' hud-panel__meta--danger' : ''}`}>
+        Line {hud.lineHp}/{hud.lineStrength} · Hook {hud.hookedCount}/{hud.hookCapacity}
+      </p>
     </div>
   )
 }

@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { UPGRADES } from '../game/config/shop'
 import type { CaughtFish } from '../game/types'
 import { migrateSave, parsePlayer, SAVE_VERSION } from './persistence'
-import { createInitialPlayerState, devAddGold, purchaseUpgrade, tripCompleted } from './playerSlice'
+import {
+  createInitialPlayerState,
+  devAddGold,
+  equipBait,
+  purchaseUpgrade,
+  tripCompleted,
+} from './playerSlice'
 import { getPurchaseStatus, selectLoadout } from './selectors'
 import { createAppStore } from './store'
 import { dismissResults, setShopTab, startTrip } from './uiSlice'
@@ -19,7 +25,9 @@ describe('tripCompleted', () => {
     const store = createAppStore()
     store.dispatch(startTrip('frostbite_bay'))
     store.dispatch(
-      tripCompleted('frostbite_bay', [fish('herring', 0.4, 4), fish('atlantic_cod', 3.2, 41)], 123),
+      tripCompleted('frostbite_bay', [fish('herring', 0.4, 4), fish('atlantic_cod', 3.2, 41)], {
+        endedAt: 123,
+      }),
     )
 
     const { player, ui } = store.getState()
@@ -30,6 +38,8 @@ describe('tripCompleted', () => {
       totalValue: 45,
       totalWeightKg: 3.6,
       endedAt: 123,
+      loot: {},
+      lineBroken: false,
     })
     expect(player.stats).toMatchObject({ tripsCompleted: 1, fishCaught: 2, totalEarned: 45 })
     expect(player.stats.bestCatchKg.atlantic_cod).toBe(3.2)
@@ -115,6 +125,54 @@ describe('persistence', () => {
     })
     expect(parsed).toBeDefined()
     expect(parsed?.lastTrip).toBeNull()
+  })
+})
+
+describe('phase 2 state', () => {
+  it('migrates a v1 save: keeps progress, fills in the new gear', () => {
+    const v1 = {
+      gold: 70,
+      upgrades: { fishingRod: 2, fishingLine: 3, hook: 1, bucket: 1, boat: 2 },
+      stats: { tripsCompleted: 4, fishCaught: 9, totalEarned: 90, bestCatchKg: {} },
+      lastTrip: { areaId: 'frostbite_bay', fish: [], totalValue: 0, totalWeightKg: 0, endedAt: 1 },
+    }
+    const player = migrateSave({ version: 1, player: v1 })
+    expect(player?.gold).toBe(70)
+    expect(player?.upgrades).toEqual({ ...v1.upgrades, weight: 1, lantern: 1, bait: 1 })
+    expect(player?.materials).toEqual({})
+    expect(player?.equippedBait).toBeNull()
+    expect(player?.lastTrip).toMatchObject({ loot: {}, lineBroken: false })
+  })
+
+  it('drops bad materials and unowned bait from a save', () => {
+    const player = migrateSave({
+      version: SAVE_VERSION,
+      player: {
+        ...createInitialPlayerState(),
+        materials: { driftwood: 2, gold: 9, rig_scrap: -1 },
+        equippedBait: 'squid',
+      },
+    })
+    expect(player?.materials).toEqual({ driftwood: 2 })
+    expect(player?.equippedBait).toBeNull()
+  })
+
+  it('collects loot, and shows results when the line snapped with an empty bucket', () => {
+    const store = createAppStore()
+    store.dispatch(tripCompleted('frostbite_bay', [], { loot: { driftwood: 2 }, lineBroken: true }))
+    store.dispatch(tripCompleted('frostbite_bay', [], { loot: { driftwood: 1 } }))
+    expect(store.getState().player.materials).toEqual({ driftwood: 3 })
+    expect(store.getState().ui.screen).toBe('results')
+  })
+
+  it('only equips owned bait', () => {
+    const store = createAppStore()
+    store.dispatch(equipBait('shrimp'))
+    expect(selectLoadout(store.getState()).bait).toBeNull()
+    store.dispatch(devAddGold(1000))
+    store.dispatch(purchaseUpgrade({ category: 'bait' }))
+    store.dispatch(equipBait('shrimp'))
+    expect(selectLoadout(store.getState()).bait).toBe('shrimp')
   })
 })
 

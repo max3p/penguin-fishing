@@ -1,19 +1,22 @@
 import { createSelector } from '@reduxjs/toolkit'
 import { AREA_ORDER, type AreaId } from '../game/config/areas'
 import { getTier, MAX_UPGRADE_LEVEL, type UpgradeTier } from '../game/config/shop'
-import { deriveLoadout, effectiveDepthLimitM, isAreaUnlocked } from '../game/loadout'
+import { deriveLoadout, effectiveDepthLimitM, isAreaUnlocked, ownedBaits } from '../game/loadout'
 import type { UpgradeCategory } from '../game/types'
 import type { RootState } from './store'
 
 export const selectGold = (s: RootState) => s.player.gold
 export const selectUpgrades = (s: RootState) => s.player.upgrades
+export const selectEquippedBait = (s: RootState) => s.player.equippedBait
+export const selectMaterials = (s: RootState) => s.player.materials
+export const selectOwnedBaits = createSelector([selectUpgrades], ownedBaits)
 export const selectStats = (s: RootState) => s.player.stats
 export const selectLastTrip = (s: RootState) => s.player.lastTrip
 export const selectScreen = (s: RootState) => s.ui.screen
 export const selectFishingAreaId = (s: RootState) => s.ui.fishingAreaId
 export const selectShopTab = (s: RootState) => s.ui.shopTab
 
-export const selectLoadout = createSelector([selectUpgrades], deriveLoadout)
+export const selectLoadout = createSelector([selectUpgrades, selectEquippedBait], deriveLoadout)
 
 export interface AreaOption {
   id: AreaId

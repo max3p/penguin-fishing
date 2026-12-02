@@ -6,8 +6,6 @@ import { ART_PX, VIEW_HEIGHT, WATER_LEVEL_Y, snapToArt } from '../../game/units'
 const CAMERA = {
   /** While following, the hook is kept around this fraction of the view height from the top. */
   hookScreenY: 0.45,
-  /** Duration of each half of the fade used for long reels, ms. */
-  fadeMs: 150,
   /** Frame duration the TUNING lerp factor was tuned for, ms. */
   referenceFrameMs: 1000 / 60,
 } as const
@@ -16,8 +14,7 @@ const CAMERA = {
  * Vertical-only camera (the world is exactly one view wide).
  * - At rest it frames the boat at TUNING.camera.restBoatScreenY of the view height.
  * - While the hook is underwater it follows the hook's rendered y, never scrolling above the rest position.
- * - A long reel (reelDistancePx > TUNING.hook.reelFadeThresholdPx) fades out, snaps back to rest when the
- *   hook reaches the rod, and fades in, instead of whipping thousands of px in a second.
+ * - While reeling it follows faster, so the player can steer the hook on the way up.
  *
  * Pixel art: the canvas is ART_PX times smaller than the world view, so the camera zooms out by 1/ART_PX
  * (origin top-left, so scroll is the world y at the top of the screen). The smooth follow position is kept
@@ -26,8 +23,6 @@ const CAMERA = {
 export class FishingCamera {
   readonly restScrollY: number
   private readonly camera: Phaser.Cameras.Scene2D.Camera
-  private fading = false
-  private wasReeling = false
   /** Unsnapped follow position (world y of the top of the view). */
   private smoothY: number
 
@@ -45,27 +40,12 @@ export class FishingCamera {
 
   /** Call once per rendered frame, after the simulation steps. `hookY` is the interpolated hook y. */
   update(deltaMs: number, hook: HookModel, hookY: number): void {
-    const reeling = hook.phase === 'reeling'
-    if (reeling && !this.wasReeling && hook.reelDistancePx > TUNING.hook.reelFadeThresholdPx) {
-      this.fading = true
-      this.camera.fadeOut(CAMERA.fadeMs, 0, 0, 0)
-    }
-    this.wasReeling = reeling
-
-    if (this.fading) {
-      if (hook.phase !== 'ready') return // hold still in the dark until the hook is back
-      this.fading = false
-      this.smoothY = this.restScrollY
-      this.applyScroll()
-      this.camera.fadeIn(CAMERA.fadeMs, 0, 0, 0)
-      return
-    }
-
     const following = hook.phase !== 'ready' && hookY > WATER_LEVEL_Y
     const target = following
       ? Math.max(this.restScrollY, hookY - CAMERA.hookScreenY * VIEW_HEIGHT)
       : this.restScrollY
-    const t = 1 - (1 - TUNING.camera.followLerpY) ** (deltaMs / CAMERA.referenceFrameMs)
+    const lerpY = hook.phase === 'reeling' ? TUNING.camera.reelLerpY : TUNING.camera.followLerpY
+    const t = 1 - (1 - lerpY) ** (deltaMs / CAMERA.referenceFrameMs)
     this.smoothY += (target - this.smoothY) * t
     this.applyScroll()
   }

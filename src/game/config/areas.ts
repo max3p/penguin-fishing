@@ -1,4 +1,16 @@
+import type { MaterialId } from './materials'
 import type { SpeciesId } from './species'
+
+export type HazardKind = 'jellyfish' | 'ice' | 'current'
+export type EncounterKind = HazardKind | 'chest'
+
+export interface EncounterRule {
+  kind: EncounterKind
+  minDepthM: number
+  maxDepthM: number
+  /** Relative weight among the rules valid at a given depth. */
+  weight: number
+}
 
 export interface SpawnRule {
   species: SpeciesId
@@ -52,6 +64,14 @@ export interface AreaDef {
     densityPer100m: number
     spawns: SpawnRule[]
   }
+  /** Hazards and treasure chests. */
+  encounters: {
+    /** Average number per 100 m of depth (fewer where no rule covers the depth). */
+    per100m: number
+    spawns: EncounterRule[]
+    /** A chest holds one of these. */
+    chestMaterials: MaterialId[]
+  }
 }
 
 export const AREAS = {
@@ -72,12 +92,19 @@ export const AREAS = {
       densityPer100m: 12,
       spawns: [
         { species: 'herring', minDepthM: 2, maxDepthM: 60, weight: 6 },
+        { species: 'capelin', minDepthM: 2, maxDepthM: 70, weight: 4 },
         { species: 'mackerel', minDepthM: 5, maxDepthM: 80, weight: 3 },
         { species: 'whiting', minDepthM: 10, maxDepthM: 120, weight: 4 },
         { species: 'atlantic_cod', minDepthM: 20, maxDepthM: 150, weight: 3 },
         { species: 'haddock', minDepthM: 40, maxDepthM: 150, weight: 2 },
         { species: 'flounder', minDepthM: 60, maxDepthM: 150, weight: 2 },
+        { species: 'icefish', minDepthM: 50, maxDepthM: 150, weight: 1 },
       ],
+    },
+    encounters: {
+      per100m: 0.7,
+      spawns: [{ kind: 'chest', minDepthM: 30, maxDepthM: 150, weight: 1 }],
+      chestMaterials: ['driftwood'],
     },
   },
   shattered_glacier: {
@@ -100,10 +127,21 @@ export const AREAS = {
         { species: 'herring', minDepthM: 2, maxDepthM: 60, weight: 4 },
         { species: 'mackerel', minDepthM: 5, maxDepthM: 120, weight: 4 },
         { species: 'whiting', minDepthM: 10, maxDepthM: 150, weight: 3 },
+        { species: 'arctic_char', minDepthM: 20, maxDepthM: 180, weight: 3 },
         { species: 'flounder', minDepthM: 30, maxDepthM: 200, weight: 3 },
-        { species: 'bass', minDepthM: 60, maxDepthM: 250, weight: 2 },
+        { species: 'bass', minDepthM: 60, maxDepthM: 250, weight: 1 },
         { species: 'sole', minDepthM: 120, maxDepthM: 250, weight: 2 },
+        { species: 'wolffish', minDepthM: 110, maxDepthM: 250, weight: 2 },
+        { species: 'halibut', minDepthM: 180, maxDepthM: 250, weight: 1 },
       ],
+    },
+    encounters: {
+      per100m: 2,
+      spawns: [
+        { kind: 'ice', minDepthM: 15, maxDepthM: 250, weight: 5 },
+        { kind: 'chest', minDepthM: 60, maxDepthM: 250, weight: 1 },
+      ],
+      chestMaterials: ['driftwood', 'glacier_ice'],
     },
   },
   coral_shallows: {
@@ -124,14 +162,23 @@ export const AREAS = {
     fish: {
       densityPer100m: 10,
       spawns: [
-        { species: 'herring', minDepthM: 2, maxDepthM: 80, weight: 2 },
-        { species: 'mackerel', minDepthM: 5, maxDepthM: 120, weight: 2 },
-        { species: 'pollock', minDepthM: 40, maxDepthM: 400, weight: 4 },
-        { species: 'atlantic_cod', minDepthM: 100, maxDepthM: 600, weight: 2 },
-        { species: 'haddock', minDepthM: 60, maxDepthM: 500, weight: 3 },
+        { species: 'parrotfish', minDepthM: 2, maxDepthM: 350, weight: 5 },
+        { species: 'mackerel', minDepthM: 5, maxDepthM: 120, weight: 3 },
+        { species: 'lionfish', minDepthM: 40, maxDepthM: 500, weight: 3 },
+        { species: 'flounder', minDepthM: 30, maxDepthM: 350, weight: 2 },
+        { species: 'bass', minDepthM: 120, maxDepthM: 600, weight: 2 },
         { species: 'sole', minDepthM: 150, maxDepthM: 600, weight: 2 },
-        { species: 'bass', minDepthM: 250, maxDepthM: 600, weight: 2 },
+        { species: 'moray', minDepthM: 200, maxDepthM: 600, weight: 2 },
+        { species: 'grouper', minDepthM: 350, maxDepthM: 600, weight: 1 },
       ],
+    },
+    encounters: {
+      per100m: 1.8,
+      spawns: [
+        { kind: 'jellyfish', minDepthM: 20, maxDepthM: 600, weight: 5 },
+        { kind: 'chest', minDepthM: 80, maxDepthM: 600, weight: 1 },
+      ],
+      chestMaterials: ['coral_shard', 'driftwood'],
     },
   },
   deep_ocean: {
@@ -154,13 +201,25 @@ export const AREAS = {
     fish: {
       densityPer100m: 9,
       spawns: [
-        { species: 'herring', minDepthM: 2, maxDepthM: 60, weight: 2 },
-        { species: 'pollock', minDepthM: 40, maxDepthM: 400, weight: 3 },
+        { species: 'lanternfish', minDepthM: 2, maxDepthM: 900, weight: 3 },
+        { species: 'pollock', minDepthM: 2, maxDepthM: 400, weight: 4 },
         { species: 'atlantic_cod', minDepthM: 100, maxDepthM: 500, weight: 2 },
         { species: 'bass', minDepthM: 150, maxDepthM: 700, weight: 3 },
         { species: 'sole', minDepthM: 200, maxDepthM: 700, weight: 2 },
+        { species: 'anglerfish', minDepthM: 280, maxDepthM: 900, weight: 2 },
         { species: 'tuna', minDepthM: 400, maxDepthM: 900, weight: 1 },
+        { species: 'ironjaw', minDepthM: 450, maxDepthM: 900, weight: 1 },
+        { species: 'oarfish', minDepthM: 500, maxDepthM: 900, weight: 1 },
       ],
+    },
+    encounters: {
+      per100m: 1.5,
+      spawns: [
+        { kind: 'current', minDepthM: 120, maxDepthM: 900, weight: 4 },
+        { kind: 'jellyfish', minDepthM: 280, maxDepthM: 900, weight: 2 },
+        { kind: 'chest', minDepthM: 120, maxDepthM: 900, weight: 1 },
+      ],
+      chestMaterials: ['rig_scrap', 'coral_shard'],
     },
   },
   moonlit_abyss: {
@@ -183,13 +242,24 @@ export const AREAS = {
     fish: {
       densityPer100m: 8,
       spawns: [
-        { species: 'herring', minDepthM: 2, maxDepthM: 60, weight: 1 },
-        { species: 'pollock', minDepthM: 50, maxDepthM: 500, weight: 2 },
-        { species: 'haddock', minDepthM: 100, maxDepthM: 800, weight: 2 },
+        { species: 'lanternfish', minDepthM: 2, maxDepthM: 600, weight: 3 },
+        { species: 'starfin', minDepthM: 2, maxDepthM: 2000, weight: 4 },
         { species: 'sole', minDepthM: 300, maxDepthM: 1200, weight: 2 },
-        { species: 'bass', minDepthM: 400, maxDepthM: 1500, weight: 2 },
+        { species: 'moonray', minDepthM: 250, maxDepthM: 2000, weight: 3 },
+        { species: 'anglerfish', minDepthM: 600, maxDepthM: 2000, weight: 2 },
         { species: 'tuna', minDepthM: 700, maxDepthM: 2000, weight: 2 },
+        { species: 'ghost_koi', minDepthM: 600, maxDepthM: 2000, weight: 1 },
+        { species: 'silver_emperor', minDepthM: 1400, maxDepthM: 2000, weight: 0.5 },
       ],
+    },
+    encounters: {
+      per100m: 1.2,
+      spawns: [
+        { kind: 'current', minDepthM: 250, maxDepthM: 2000, weight: 3 },
+        { kind: 'jellyfish', minDepthM: 100, maxDepthM: 2000, weight: 3 },
+        { kind: 'chest', minDepthM: 250, maxDepthM: 2000, weight: 1 },
+      ],
+      chestMaterials: ['moon_silver', 'rig_scrap'],
     },
   },
 } satisfies Record<string, AreaDef>

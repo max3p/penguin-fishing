@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AREA_ORDER, AREAS, subZoneAt, subZoneIndexAt } from './areas'
-import { MAX_UPGRADE_LEVEL, UPGRADES } from './shop'
-import { RARITIES, RARITY_LABEL, SPECIES, SPECIES_BY_RARITY, SPECIES_IDS } from './species'
+import { MAX_UPGRADE_LEVEL, UPGRADE_CATEGORIES, UPGRADES } from './shop'
+import { RARITIES, RARITY_LABEL, SPECIES, SPECIES_BY_RARITY, SPECIES_IDS, type SpeciesDef } from './species'
 import { TUNING } from './tuning'
 import { deriveLoadout, DEFAULT_UPGRADES } from '../loadout'
 
@@ -122,5 +122,37 @@ describe('rod', () => {
     const first = UPGRADES.fishingRod[0].value
     const small = AREAS.frostbite_bay.fish.spawns.filter((r) => SPECIES[r.species].maxWeightKg <= first)
     expect(small.length).toBeGreaterThan(0)
+  })
+})
+
+describe('phase 2 content', () => {
+  it('rarer fish always pay more per kg', () => {
+    for (let i = 1; i < RARITIES.length; i++) {
+      const prices = (r: string) =>
+        SPECIES_IDS.filter((id) => SPECIES[id].rarity === r).map((id) => SPECIES[id].valuePerKg)
+      expect(Math.min(...prices(RARITIES[i]))).toBeGreaterThan(Math.max(...prices(RARITIES[i - 1])))
+    }
+  })
+
+  it.each(AREA_ORDER)('%s: something bites without bait at every depth', (id) => {
+    const { fish, depthLimitM } = AREAS[id]
+    for (let d = 2; d <= depthLimitM; d++) {
+      const rules = fish.spawns.filter((r) => d >= r.minDepthM && d <= r.maxDepthM)
+      expect(rules.some((r) => !(SPECIES[r.species] as SpeciesDef).baitOnly)).toBe(true)
+    }
+  })
+
+  it('every species lives somewhere, and bait-only species name their bait', () => {
+    const used = new Set<string>(AREA_ORDER.flatMap((id) => AREAS[id].fish.spawns.map((r) => r.species)))
+    for (const id of SPECIES_IDS) {
+      const sp: SpeciesDef = SPECIES[id]
+      expect(used.has(id), id).toBe(true)
+      if (sp.baitOnly) expect(sp.bait).toBeDefined()
+    }
+  })
+
+  it.each(UPGRADE_CATEGORIES)('%s has a full set of tiers, the first one free', (category) => {
+    expect(UPGRADES[category]).toHaveLength(MAX_UPGRADE_LEVEL)
+    expect(UPGRADES[category][0].cost).toBe(0)
   })
 })

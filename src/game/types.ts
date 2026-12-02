@@ -1,4 +1,5 @@
 import type { AreaId } from './config/areas'
+import type { MaterialCounts } from './config/materials'
 import type { UpgradeCategory } from './config/shop'
 import type { SpeciesId } from './config/species'
 
@@ -24,4 +25,8 @@ export interface TripResult {
   totalWeightKg: number
   /** epoch ms */
   endedAt: number
+  /** Materials found on the trip. */
+  loot: MaterialCounts
+  /** The line snapped, which ended the trip. */
+  lineBroken: boolean
 }

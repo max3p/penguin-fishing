@@ -139,7 +139,7 @@ function TierRow(props: TierRowProps) {
       <div className="tier__text">
         <h3 className="tier__name">{tier.name}</h3>
         <p className="tier__desc">{tier.description}</p>
-        <p className="tier__bonus">{describeTierBonus(category, tier.value)}</p>
+        <p className="tier__bonus">{describeTierBonus(category, tier)}</p>
       </div>
       <p className="tier__cost">{tier.cost === 0 ? 'Free' : formatGold(tier.cost)}</p>
       <div className="tier__status">

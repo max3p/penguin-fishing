@@ -626,8 +626,8 @@ button {
 /* ------------------------------------------------------------------ shop */
 .tabs {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: calc(4 * var(--px));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: calc(2 * var(--px));
 }
 
 .tab {
@@ -861,6 +861,15 @@ button {
   white-space: nowrap;
 }
 
+.results__snapped {
+  color: var(--c-danger);
+}
+
+.results__loot {
+  color: var(--c-ink);
+  text-align: center;
+}
+
 .results__purse {
   color: var(--c-muted);
   text-align: center;
@@ -917,6 +926,10 @@ button {
 
 .hud-panel__meta {
   color: var(--c-muted);
+}
+
+.hud-panel__meta--danger {
+  color: var(--c-danger);
 }
 
 /* Bottom band: stays in the lower quarter, clear of the boat (~32% from the top). */

@@ -7,7 +7,7 @@ export const PHASE_INSTRUCTIONS: Record<HookPhase, string> = {
   ready: 'Click to cast · Esc to return',
   casting: 'Casting…',
   falling: 'Move to steer · Click to reel in · Hold Space to sink faster',
-  reeling: 'Reeling in…',
+  reeling: 'Reeling in… steer into more fish',
 }
 
 /** Name of the boat that unlocks an area (the boat tier whose value equals the required level). */

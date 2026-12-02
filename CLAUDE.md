@@ -107,19 +107,25 @@ Everything on screen, game and menus, is drawn on one grid of **400 × 300 art p
 Loop: fish → sell in the village → buy upgrades → unlock deeper areas. Each upgrade must change gameplay. Intended
 behaviour (canon):
 
-| Upgrade | Effect                                                 |
-| ------- | ------------------------------------------------------ |
-| Rod     | Heaviest fish you can land (bigger ones break free)    |
-| Line    | How deep the hook can go (capped by each area's floor) |
-| Hook    | Hook hitbox size                                       |
-| Bucket  | Carrying capacity (fish that don't fit swim away)      |
-| Boat    | Which fishing grounds you can reach                    |
+| Upgrade | Effect                                               |
+| ------- | ---------------------------------------------------- |
+| Rod     | Heaviest fish you can land (bigger ones break free)  |
+| Line    | How deep the hook can go, and how many hits it takes |
+| Hook    | Hook hitbox size and fish held per reel              |
+| Bucket  | Carrying capacity (fish that don't fit swim away)    |
+| Boat    | Which fishing grounds you can reach                  |
+| Weight  | How deep you can cast                                |
+| Lantern | How far you see in deep water                        |
+| Bait    | Which baits you own (lures certain fish)             |
 
 Fish are **sold automatically** when a trip ends (there is always a vendor buying in the story), so there is no
 separate sell screen. The shop's Market tab is a read-only price board. Every species has a rarity (Common to
 Legendary) and every area has named depth bands (`subZones`, deeper zones have more).
 
-The longer-term design is in [docs/idea.md](docs/idea.md) (boss leviathans, weight/bait/lantern gear, a fish
+Hazards and chests live in `src/game/sim/encounters.ts`, fish reactions in `sim/fish.ts`, and line strength and loot
+in `FishingSession`.
+
+The longer-term design is in [docs/idea.md](docs/idea.md) (boss leviathans, a fish
 museum, the smuggler's workshop) and the cutscene script is in [docs/story.md](docs/story.md). Those docs are a
 **wishlist**: they describe the intended game, and much of it is not built yet (see [docs/todo.md](docs/todo.md)
 for what is). The five zones and five boats already use their story names; the `idea.md` zone table is marked

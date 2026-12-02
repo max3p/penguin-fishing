@@ -1,6 +1,13 @@
 import { AREAS } from '../../game/config/areas'
+import { BAITS } from '../../game/config/baits'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
-import { selectAreaOptions, type AreaOption } from '../../state/selectors'
+import { equipBait } from '../../state/playerSlice'
+import {
+  selectAreaOptions,
+  selectEquippedBait,
+  selectOwnedBaits,
+  type AreaOption,
+} from '../../state/selectors'
 import { startTrip } from '../../state/uiSlice'
 import { IconLock } from '../components/icons'
 import { ScreenHeader } from '../components/ScreenHeader'
@@ -39,11 +46,27 @@ function AreaCard({ option }: { option: AreaOption }) {
   )
 }
 
+/** Cycles through the owned baits (and none). Hidden until the player owns one. */
+function BaitPicker() {
+  const dispatch = useAppDispatch()
+  const owned = useAppSelector(selectOwnedBaits)
+  const equipped = useAppSelector(selectEquippedBait)
+  if (owned.length === 0) return null
+  const choices = [null, ...owned]
+  const next = choices[(choices.indexOf(equipped) + 1) % choices.length]
+  return (
+    <button type="button" className="btn" onClick={() => dispatch(equipBait(next))}>
+      Bait: {equipped ? BAITS[equipped].name : 'None'} (click to change)
+    </button>
+  )
+}
+
 export function AreaSelectScreen() {
   const options = useAppSelector(selectAreaOptions)
   return (
     <section className="screen screen--menu" aria-labelledby="areas-title">
       <ScreenHeader id="areas-title" title="Fishing grounds" />
+      <BaitPicker />
       <ul className="area-list">
         {options.map((option) => (
           <AreaCard key={option.id} option={option} />

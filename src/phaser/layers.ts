@@ -8,6 +8,8 @@
 export const Layer = {
   Sky: 0,
   Surface: 10,
+  /** Current streaks: behind the rock. */
+  Current: 15,
   Terrain: 20,
   Fish: 30,
   Fog: 40,

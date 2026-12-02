@@ -11,6 +11,10 @@ const FIELDS = [
   'bucketValue',
   'phase',
   'bucketFull',
+  'lineHp',
+  'lineStrength',
+  'hookedCount',
+  'hookCapacity',
 ] as const satisfies readonly (keyof HudSnapshot)[]
 
 /** Emits a `hud` event only when some field of the snapshot actually changed. */

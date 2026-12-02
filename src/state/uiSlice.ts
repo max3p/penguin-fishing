@@ -49,7 +49,12 @@ const uiSlice = createSlice({
     builder
       .addCase(tripCompleted, (state, action) => {
         state.fishingAreaId = null
-        state.screen = action.payload.fish.length > 0 ? 'results' : 'village'
+        state.screen =
+          action.payload.fish.length > 0 ||
+          Object.keys(action.payload.loot).length > 0 ||
+          action.payload.lineBroken
+            ? 'results'
+            : 'village'
       })
       .addCase(resetProgress, () => initialState)
   },

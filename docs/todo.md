@@ -31,14 +31,16 @@ Small changes that make later work build on the right foundations.
 
 ## Phase 2: Fishing mechanics
 
-- [ ] **Fish behaviours:** fleeing, charging the hook, and bait-only fish (extends the current attract/flee code in
-      `sim/fish.ts`).
-- [ ] **Combo catching:** several fish on one hook while reeling up; hook upgrades raise the count.
-- [ ] **Hazards:** jellyfish, ice blocks, currents. They damage the line, and a broken line forces a return home.
-- [ ] **New gear:** Weight (start deeper), Bait (lure specific fish), Lantern (see in the dark). Extend the shop
-      categories, loadout, save format (bump `SAVE_VERSION` and add a migration) and sim.
-- [ ] **Loot:** treasure chests and special catches that drop crafting materials.
-- [ ] Fish content: more species per zone, with weights, values and spawn tables balanced per depth band.
+- [x] **Fish behaviours:** calm, skittish (flee) and aggressive (charge; rams the line if too big for the rod), plus
+      bait-only fish.
+- [x] **Combo catching:** steer the hook into more fish while reeling; hook tiers hold 1 to 5 fish.
+- [x] **Hazards:** jellyfish, ice blocks and currents damage the line. A snapped line loses the fish on the hook and
+      ends the trip; the bucket is kept. Line tiers raise its strength.
+- [x] **New gear:** Weight (cast deeper), Lantern (less darkness) and Bait (picked on the fishing grounds screen).
+      Saves are version 2, with a migration from version 1.
+- [x] **Loot:** treasure chests on the cave walls and special fish give crafting materials (spent in Phase 3).
+- [x] **Fish content:** 27 species with per-zone spawn tables; rarer fish always pay more per kg. Final balance is
+      Phase 7.
 
 ## Phase 3: Village and economy
 

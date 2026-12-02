@@ -39,13 +39,16 @@ In development builds, press <kbd>`</kbd> to toggle the debug panel (add gold, r
 
 Every shop upgrade changes gameplay:
 
-| Upgrade | Effect                                                 |
-| ------- | ------------------------------------------------------ |
-| Rod     | Heaviest fish you can land (bigger ones break free)    |
-| Line    | How deep the hook can go (capped by each area's floor) |
-| Hook    | Hook hitbox size                                       |
-| Bucket  | Carrying capacity (fish that don't fit swim away)      |
-| Boat    | Which fishing grounds you can reach                    |
+| Upgrade | Effect                                               |
+| ------- | ---------------------------------------------------- |
+| Rod     | Heaviest fish you can land (bigger ones break free)  |
+| Line    | How deep the hook can go, and how many hits it takes |
+| Hook    | Hook hitbox size and fish held per reel              |
+| Bucket  | Carrying capacity (fish that don't fit swim away)    |
+| Boat    | Which fishing grounds you can reach                  |
+| Weight  | How deep you can cast                                |
+| Lantern | How far you see in deep water                        |
+| Bait    | Which baits you own (lures certain fish)             |
 
 Progress is saved to `localStorage` automatically.
 

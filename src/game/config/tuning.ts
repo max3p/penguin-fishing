@@ -32,18 +32,23 @@ export const TUNING = {
     /** Casting arc. */
     castDurationMs: 900,
     castArcMaxPx: 100,
-    /** Deepest a cast can land below the surface, px (the line and the area floor may cap it further). */
+    /**
+     * Clicking this far below the surface (px) is a full-depth cast. Heavier weights stretch it: the click
+     * depth is scaled up to the loadout's cast range.
+     */
     castRangePx: 200,
     /** Minimum cast target depth below the surface, px. */
     minCastDepthPx: 50,
     /** Hook never rises above this depth while falling, px below surface. */
     minFallDepthPx: 10,
-    /** Reel speed, px/s; duration is clamped to [reelMinMs, reelMaxMs]. */
-    reelSpeedPxPerSec: 3000,
+    /** Reel speed, px/s; duration is clamped to [reelMinMs, reelMaxMs]. Slow enough to steer into more fish. */
+    reelSpeedPxPerSec: 1200,
     reelMinMs: 400,
-    reelMaxMs: 2500,
-    /** If the reel distance exceeds this many px, the camera fades instead of whipping. */
-    reelFadeThresholdPx: 2400,
+    reelMaxMs: 5000,
+    /** How fast the hook can be steered sideways while reeling, px/s. */
+    reelSteerSpeedPx: 260,
+    /** Over the last part of the reel (from this fraction on) the hook homes in on the rod. */
+    reelHomingFrom: 0.8,
   },
 
   fish: {
@@ -65,8 +70,39 @@ export const TUNING = {
     scaredMs: 2500,
     /** Flee speed multiplier. */
     scaredSpeedMultiplier: 2.5,
+    /** Skittish fish swim away from a falling hook within this radius, px. */
+    fleeRadiusPx: 110,
+    fleeSpeedMultiplier: 1.6,
+    /** Aggressive fish rush a falling hook within this radius, px. */
+    chargeRadiusPx: 200,
+    chargeSpeedMultiplier: 3,
+    /** Vertical speed while fleeing or charging, px/s. */
+    reactSpeedYPx: 60,
+    /** Fish that like the bait on the hook notice it from this far, px. */
+    baitRadiusPx: 260,
     /** Minimum gap kept from the walls, px. */
     wallPaddingPx: 6,
+  },
+
+  encounters: {
+    /** Hitboxes, px. */
+    size: {
+      jellyfish: { w: 26, h: 32 },
+      ice: { w: 52, h: 36 },
+      current: { w: 800, h: 130 },
+      chest: { w: 30, h: 24 },
+    },
+    driftSpeedPx: { jellyfish: 18, ice: 30 },
+    jellyBobPx: 24,
+    jellyBobHz: 0.25,
+    /** Sideways push of a current, px/s². */
+    currentPushPx: 1800,
+    /** Line strength lost per hit (a current strains the line repeatedly while the hook is inside). */
+    damage: { jellyfish: 1, ice: 2, current: 0.5 },
+    /** Line strength lost when an aggressive fish too big for the rod rams the hook. */
+    ramDamage: 1,
+    /** After a hit the line cannot be damaged again for this long, ms. */
+    graceMs: 1500,
   },
 
   world: {
@@ -79,6 +115,8 @@ export const TUNING = {
   camera: {
     /** Vertical lerp factor for following the hook (0..1 per frame at 60 fps). */
     followLerpY: 0.15,
+    /** Same, while reeling (faster, so the hook stays on screen). */
+    reelLerpY: 0.5,
     /** Where the boat sits on screen at rest, as a fraction of view height from the top. */
     restBoatScreenY: 0.32,
   },

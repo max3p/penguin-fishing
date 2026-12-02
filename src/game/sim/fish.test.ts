@@ -110,7 +110,7 @@ describe('fish population: spawning', () => {
   })
 
   it('species mix within a depth band matches the rule weights', () => {
-    // Frostbite Bay, 85..115 m: whiting 4, cod 3, haddock 2, flounder 2.
+    // Frostbite Bay, 85..115 m: whiting 4, cod 3, haddock 2, flounder 2, icefish 1.
     const area = AREAS.frostbite_bay
     const world = createWorld(area, area.depthLimitM)
     const counts: Record<string, number> = {}
@@ -126,7 +126,13 @@ describe('fish population: spawning', () => {
       }
     }
     expect(n).toBeGreaterThan(1000)
-    const expected = { whiting: 4 / 11, atlantic_cod: 3 / 11, haddock: 2 / 11, flounder: 2 / 11 }
+    const expected = {
+      whiting: 4 / 12,
+      atlantic_cod: 3 / 12,
+      haddock: 2 / 12,
+      flounder: 2 / 12,
+      icefish: 1 / 12,
+    }
     expect(Object.keys(counts).sort()).toEqual(Object.keys(expected).sort())
     for (const [species, p] of Object.entries(expected)) {
       expect(Math.abs((counts[species] ?? 0) / n - p)).toBeLessThan(0.04)
@@ -181,7 +187,10 @@ describe('fish population: movement', () => {
     const world = createWorld(AREAS.shattered_glacier, 250)
     const pop = createFishPopulation(AREAS.shattered_glacier, 21)
     pop.update(DT, world, viewAt(1000), null)
-    const f = [...pop.fish.values()][0]
+    const f = [...pop.fish.values()].find(
+      (x) => SPECIES[x.species].behavior === 'calm' && x.x > 250 && x.x < 500,
+    )
+    if (!f) throw new Error('no calm fish')
     const hook = { x: f.x + 40, y: f.y + 30, attracting: true }
     const d0 = Math.hypot(hook.x - f.x, hook.y - f.y)
     for (let i = 0; i < 30; i++) pop.update(DT, world, viewAt(1000), hook)

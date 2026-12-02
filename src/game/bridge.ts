@@ -7,6 +7,7 @@
  * Neither side imports the other directly.
  */
 import type { AreaId } from './config/areas'
+import type { MaterialCounts } from './config/materials'
 import type { Loadout } from './loadout'
 import type { CaughtFish } from './types'
 
@@ -78,9 +79,14 @@ export interface HudSnapshot {
   bucketValue: number
   phase: HookPhase
   bucketFull: boolean
+  lineHp: number
+  lineStrength: number
+  hookedCount: number
+  hookCapacity: number
 }
 
-export type NoticeKind = 'bucketFull' | 'tooHeavy' | 'tooBig' | 'depthLimit'
+export type NoticeKind =
+  'bucketFull' | 'tooHeavy' | 'tooBig' | 'depthLimit' | 'lineDamaged' | 'loot' | 'needsBait'
 
 export interface Notice {
   kind: NoticeKind
@@ -90,6 +96,8 @@ export interface Notice {
 export interface TripEnded {
   areaId: AreaId
   fish: CaughtFish[]
+  loot: MaterialCounts
+  lineBroken: boolean
 }
 
 export interface GameEvents {

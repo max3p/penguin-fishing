@@ -1,4 +1,5 @@
 import { AREAS } from '../../game/config/areas'
+import { MATERIAL_IDS, MATERIALS } from '../../game/config/materials'
 import { SPECIES } from '../../game/config/species'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
 import { selectGold, selectLastTrip } from '../../state/selectors'
@@ -21,6 +22,10 @@ export function ResultsScreen() {
           Trip complete
         </h1>
         {trip && <p className="results__area">{AREAS[trip.areaId].name}</p>}
+
+        {trip?.lineBroken && (
+          <p className="results__snapped">Your line snapped! You lost what was on the hook.</p>
+        )}
 
         <div className="results__table">
           <div className="results__row results__row--head" aria-hidden="true">
@@ -56,6 +61,15 @@ export function ResultsScreen() {
             </div>
           )}
         </div>
+
+        {trip && MATERIAL_IDS.some((id) => trip.loot[id]) && (
+          <p className="results__loot">
+            Found{' '}
+            {MATERIAL_IDS.filter((id) => trip.loot[id])
+              .map((id) => `${MATERIALS[id].name} ×${trip.loot[id]}`)
+              .join(', ')}
+          </p>
+        )}
 
         <p className="results__purse">
           {trip ? (

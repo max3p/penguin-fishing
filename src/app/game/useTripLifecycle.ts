@@ -27,12 +27,12 @@ export function useTripLifecycle(controller: FishingController | null): void {
 
   useEffect(
     () =>
-      gameEvents.on('tripEnded', ({ areaId, fish }) => {
+      gameEvents.on('tripEnded', ({ areaId, fish, loot, lineBroken }) => {
         // No trip of ours is running: it was abandoned (see below), so there is nothing to credit.
         if (activeTrip.current === null) return
         activeTrip.current = null
         gameEvents.reset()
-        dispatch(tripCompleted(areaId, fish))
+        dispatch(tripCompleted(areaId, fish, { loot, lineBroken }))
       }),
     [dispatch],
   )

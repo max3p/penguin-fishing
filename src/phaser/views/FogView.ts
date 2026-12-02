@@ -14,10 +14,13 @@ const FOG_WATER_TINT = 0.08
  */
 export class FogView {
   private readonly rect: Phaser.GameObjects.Rectangle
+  /** Darkest the overlay gets with the current lantern. */
+  private readonly maxAlpha: number
   private readonly fullDepthPx: number
   private currentAlpha = 0
 
-  constructor(scene: Phaser.Scene, area: AreaDef) {
+  constructor(scene: Phaser.Scene, area: AreaDef, lightFraction: number) {
+    this.maxAlpha = TUNING.fog.maxAlpha * (1 - lightFraction)
     this.fullDepthPx = toPx(area.fogMaxDepthM)
     this.rect = scene.add
       .rectangle(0, 0, VIEW_WIDTH, VIEW_HEIGHT, mixColor(0x000000, area.palette.water, FOG_WATER_TINT))
@@ -35,7 +38,7 @@ export class FogView {
 
   update(scrollY: number): void {
     const centreDepthPx = scrollY + VIEW_HEIGHT / 2 - WATER_LEVEL_Y
-    this.currentAlpha = TUNING.fog.maxAlpha * clamp01(centreDepthPx / this.fullDepthPx)
+    this.currentAlpha = this.maxAlpha * clamp01(centreDepthPx / this.fullDepthPx)
     this.rect.setAlpha(this.currentAlpha)
     this.rect.setVisible(this.currentAlpha > 0)
   }

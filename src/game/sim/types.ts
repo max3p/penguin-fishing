@@ -5,6 +5,7 @@
  * Time: `dt` is seconds; the simulation is always stepped at a fixed rate via FixedStepper.
  */
 import type { AreaDef } from '../config/areas'
+import type { BaitId } from '../config/baits'
 import type { SpeciesId } from '../config/species'
 import type { HookPhase } from '../bridge'
 
@@ -44,19 +45,23 @@ export interface HookInput {
   steer: { x: number; y: number } | null
   /** Sink faster (Space / Shift held). */
   fastSink: boolean
+  /** Sideways acceleration from a current, px/s². */
+  pushX?: number
 }
 
 export type HookEvent =
   | { type: 'castLanded' }
   | { type: 'depthLimitReached' }
-  /** Hook is back at the rod tip. `fishId` is the fish that was on the hook, if any. */
-  | { type: 'reelComplete'; fishId: number | null }
+  /** Hook is back at the rod tip. `fishIds` are the fish that were on the hook. */
+  | { type: 'reelComplete'; fishIds: number[] }
 
 export interface HookOptions {
-  /** Max cast depth below the surface, px (from the rod upgrade). */
+  /** Max cast depth below the surface, px (from the weight upgrade). */
   castRangePx: number
   /** Hook hitbox size, px (from the hook upgrade). */
   sizePx: number
+  /** Fish it can hold at once (default 1). */
+  fishCapacity?: number
 }
 
 export interface HookModel {
@@ -69,21 +74,23 @@ export interface HookModel {
   readonly vx: number
   readonly vy: number
   readonly sizePx: number
-  readonly hookedFishId: number | null
-  /** Total distance of the reel in progress, px (0 when not reeling). Views use it to decide on a camera fade. */
+  readonly hookedFishIds: readonly number[]
+  readonly fishCapacity: number
+  /** Total distance of the reel in progress, px (0 when not reeling).  */
   readonly reelDistancePx: number
 
   /** Update the rod tip (boat bobs). In 'ready' the hook is snapped to it on the next step. */
   setRodTip(x: number, y: number): void
   /**
    * Start a cast toward a world point. Only valid in 'ready'. The target is clamped to
-   * [minCastDepthPx, castRangePx] below the surface and into open water.
+   * [minCastDepthPx, castRangePx] below the surface and into open water. When castRangePx exceeds
+   * TUNING.hook.castRangePx the target depth is scaled up, so the whole range fits on screen.
    * Returns false if the cast was not started.
    */
   cast(targetX: number, targetY: number, world: WorldModel): boolean
   /** Begin reeling in from 'casting' or 'falling'. No-op otherwise. */
   reel(): void
-  /** Attach a fish (only in 'falling' with no fish) and immediately start reeling. Returns success. */
+  /** Attach a fish ('falling' or 'reeling', while there is room). The first one starts the reel. Returns success. */
   attachFish(fishId: number): boolean
   /** Advance by dt seconds. Collides with the walls and enforces the depth limit. */
   step(dt: number, input: HookInput, world: WorldModel): HookEvent[]
@@ -128,8 +135,9 @@ export interface FishView {
 export interface FishHookInfo {
   x: number
   y: number
-  /** True while the hook is falling with no fish attached (fish are attracted). */
+  /** True while the hook is falling (fish react to it). */
   attracting: boolean
+  bait?: BaitId | null
 }
 
 export interface FishModel {

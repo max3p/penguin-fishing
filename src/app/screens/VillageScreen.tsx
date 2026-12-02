@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useAppDispatch, useAppSelector } from '../../state/hooks'
-import { selectStats } from '../../state/selectors'
+import { MATERIAL_IDS, MATERIALS } from '../../game/config/materials'
+import { selectMaterials, selectStats } from '../../state/selectors'
 import { navigate } from '../../state/uiSlice'
 import { GoldBadge } from '../components/GoldBadge'
 import { IconBag, IconBoat, IconMuseum, IconWrench } from '../components/icons'
@@ -36,6 +37,7 @@ function MenuItem({ icon, label, hint, onClick, primary, autoFocus }: MenuItemPr
 
 function StatsPanel() {
   const stats = useAppSelector(selectStats)
+  const materials = useAppSelector(selectMaterials)
   return (
     <section className="panel stats" aria-labelledby="stats-title">
       <h2 id="stats-title" className="panel__title">
@@ -54,6 +56,12 @@ function StatsPanel() {
           <dt>Total earned</dt>
           <dd className="text-gold">{formatGold(stats.totalEarned)}</dd>
         </div>
+        {MATERIAL_IDS.filter((id) => materials[id]).map((id) => (
+          <div key={id}>
+            <dt>{MATERIALS[id].name}</dt>
+            <dd>{formatInt(materials[id] ?? 0)}</dd>
+          </div>
+        ))}
       </dl>
     </section>
   )

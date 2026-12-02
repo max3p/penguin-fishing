@@ -1,8 +1,19 @@
 import { AREA_ORDER, AREAS } from './areas'
+import { BAIT_IDS, BAITS } from './baits'
 
-export type UpgradeCategory = 'fishingRod' | 'fishingLine' | 'hook' | 'bucket' | 'boat'
+export type UpgradeCategory =
+  'fishingRod' | 'fishingLine' | 'hook' | 'bucket' | 'boat' | 'weight' | 'lantern' | 'bait'
 
-export const UPGRADE_CATEGORIES: UpgradeCategory[] = ['fishingRod', 'fishingLine', 'hook', 'bucket', 'boat']
+export const UPGRADE_CATEGORIES: UpgradeCategory[] = [
+  'fishingRod',
+  'fishingLine',
+  'hook',
+  'bucket',
+  'boat',
+  'weight',
+  'lantern',
+  'bait',
+]
 
 export interface UpgradeTier {
   name: string
@@ -10,6 +21,8 @@ export interface UpgradeTier {
   cost: number
   /** The numeric stat this tier provides — meaning depends on the category (see CATEGORY_INFO). */
   value: number
+  /** Second stat: line strength (lines) or fish per reel (hooks). */
+  extra?: number
 }
 
 export const CATEGORY_INFO: Record<UpgradeCategory, { label: string; statLabel: string }> = {
@@ -18,6 +31,9 @@ export const CATEGORY_INFO: Record<UpgradeCategory, { label: string; statLabel: 
   hook: { label: 'Hooks', statLabel: 'Hook size' },
   bucket: { label: 'Buckets', statLabel: 'Capacity' },
   boat: { label: 'Boats', statLabel: 'Fishing grounds' },
+  weight: { label: 'Weights', statLabel: 'Starting depth' },
+  lantern: { label: 'Lantern', statLabel: 'Visibility' },
+  bait: { label: 'Bait', statLabel: 'Baits owned' },
 }
 
 /** Index 0 = level 1 (owned from the start, cost 0). */
@@ -32,19 +48,25 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
   ],
   // value = maximum line depth in metres
   fishingLine: [
-    { name: 'Basic Line', description: 'Simple fishing line', cost: 0, value: 150 },
-    { name: 'Braided Line', description: 'Stronger and longer', cost: 75, value: 300 },
-    { name: 'Fluorocarbon Line', description: 'Nearly invisible underwater', cost: 200, value: 600 },
-    { name: 'Dyneema Line', description: 'Ultra-strong synthetic fibre', cost: 600, value: 1000 },
-    { name: 'Mythril Line', description: 'Legendary strength and length', cost: 1500, value: 2000 },
+    { name: 'Basic Line', description: 'Simple fishing line', cost: 0, value: 150, extra: 3 },
+    { name: 'Braided Line', description: 'Stronger and longer', cost: 75, value: 300, extra: 4 },
+    {
+      name: 'Fluorocarbon Line',
+      description: 'Nearly invisible underwater',
+      cost: 200,
+      value: 600,
+      extra: 5,
+    },
+    { name: 'Dyneema Line', description: 'Ultra-strong synthetic fibre', cost: 600, value: 1000, extra: 6 },
+    { name: 'Mythril Line', description: 'Legendary strength and length', cost: 1500, value: 2000, extra: 8 },
   ],
   // value = hook hitbox size in px
   hook: [
-    { name: 'Basic Hook', description: 'Simple metal hook', cost: 0, value: 10 },
-    { name: 'Barbed Hook', description: 'Better fish retention', cost: 50, value: 13 },
-    { name: 'Treble Hook', description: 'Triple hook design', cost: 150, value: 16 },
-    { name: 'Circle Hook', description: 'Wide gape, rarely misses', cost: 400, value: 20 },
-    { name: 'Golden Hook', description: 'Legendary hook of legends', cost: 1200, value: 26 },
+    { name: 'Basic Hook', description: 'Simple metal hook', cost: 0, value: 10, extra: 1 },
+    { name: 'Barbed Hook', description: 'Better fish retention', cost: 50, value: 13, extra: 2 },
+    { name: 'Treble Hook', description: 'Triple hook design', cost: 150, value: 16, extra: 3 },
+    { name: 'Circle Hook', description: 'Wide gape, rarely misses', cost: 400, value: 20, extra: 4 },
+    { name: 'Golden Hook', description: 'Legendary hook of legends', cost: 1200, value: 26, extra: 5 },
   ],
   // value = capacity in kg
   bucket: [
@@ -62,6 +84,30 @@ export const UPGRADES: Record<UpgradeCategory, UpgradeTier[]> = {
     { name: 'Coral Diver', description: 'A living coral-wood boat for the deep', cost: 1500, value: 4 },
     { name: 'Moonlit Boat', description: 'Rune-carved and silver in the dark', cost: 3000, value: 5 },
   ],
+  // value = cast range in metres
+  weight: [
+    { name: 'Pebble', description: 'Better than nothing', cost: 0, value: 20 },
+    { name: 'Lead Sinker', description: 'Drops like a stone', cost: 120, value: 40 },
+    { name: 'Iron Sinker', description: 'Plunges past the small fry', cost: 350, value: 80 },
+    { name: 'Anchor Weight', description: 'Borrowed from a bigger boat', cost: 900, value: 160 },
+    { name: 'Abyssal Plumb', description: 'It wants to go down', cost: 2200, value: 300 },
+  ],
+  // value = fraction of the darkness removed
+  lantern: [
+    { name: 'No Lantern', description: 'Hope for moonlight', cost: 0, value: 0 },
+    { name: 'Candle Jar', description: 'A faint, brave glow', cost: 100, value: 0.15 },
+    { name: 'Oil Lantern', description: 'Steady light below', cost: 300, value: 0.3 },
+    { name: 'Storm Lantern', description: 'Built for black water', cost: 800, value: 0.5 },
+    { name: 'Star Lantern', description: 'Turns the deep to dusk', cost: 2000, value: 0.7 },
+  ],
+  // value = number of baits owned (the first n of BAIT_IDS)
+  bait: [
+    { name: 'Bare Hook', description: 'No bait at all', cost: 0, value: 0 },
+    { name: 'Shrimp', description: 'For icefish, grouper and flatfish', cost: 80, value: 1 },
+    { name: 'Squid', description: 'For halibut and tuna', cost: 250, value: 2 },
+    { name: 'Glow Worm', description: 'For the shy fish of the dark', cost: 800, value: 3 },
+    { name: 'Moon Moth', description: 'For the emperor of the abyss', cost: 2000, value: 4 },
+  ],
 }
 
 export const MAX_UPGRADE_LEVEL = 5
@@ -71,16 +117,22 @@ export const getTier = (category: UpgradeCategory, level: number): UpgradeTier |
   UPGRADES[category][level - 1]
 
 /** Human-readable bonus text, derived from the numeric stat (never hand-written). */
-export function describeTierBonus(category: UpgradeCategory, value: number): string {
+export function describeTierBonus(category: UpgradeCategory, { value, extra = 1 }: UpgradeTier): string {
   switch (category) {
     case 'fishingRod':
       return `Lands fish up to ${value} kg`
     case 'fishingLine':
-      return `Fish down to ${value} m`
+      return `Fish down to ${value} m, strength ${extra}`
     case 'hook':
-      return `${value} px hook`
+      return `${value} px hook, holds ${extra} fish`
     case 'bucket':
       return value === Infinity ? 'Unlimited capacity' : `Holds ${value} kg`
+    case 'weight':
+      return `Cast up to ${value} m deep`
+    case 'lantern':
+      return value === 0 ? 'No extra light' : `${Math.round(value * 100)}% less darkness`
+    case 'bait':
+      return value === 0 ? 'No bait' : `Unlocks ${BAITS[BAIT_IDS[value - 1]].name}`
     case 'boat': {
       const unlocked = AREA_ORDER.filter((id) => AREAS[id].requiredBoatLevel === value)
       return unlocked.length > 0

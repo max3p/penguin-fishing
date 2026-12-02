@@ -45,6 +45,9 @@ frames facing left, with 1 px of transparent padding. The renderer change is sma
 and `FishView.spriteFor` already pick a texture per fish; they'd pick by species and size class instead of by
 length.
 
+Hazards and chests are placeholder pixel strings in `ENCOUNTER_ART` (`src/phaser/encounterArt.ts`). The species added
+in Phase 2 are not in the table above yet; see `SPECIES` for their lengths.
+
 The hooks are generated from the pixel strings in `HOOK_ART` (`src/phaser/assets.ts`), so you can edit them in place.
 
 ## Menu art (`src/assets/ui/`)

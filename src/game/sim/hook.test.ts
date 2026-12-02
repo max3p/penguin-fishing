@@ -54,7 +54,7 @@ describe('hook: ready', () => {
     hook.reel()
     expect(hook.phase).toBe('ready')
     expect(hook.attachFish(1)).toBe(false)
-    expect(hook.hookedFishId).toBeNull()
+    expect(hook.hookedFishIds).toEqual([])
   })
 })
 
@@ -214,7 +214,7 @@ describe('hook: depth limit and reel', () => {
     // The boat bobs during the reel: the hook must end at the *current* rod tip.
     hook.setRodTip(405, TIP.y + 4)
     const rest = stepUntil(hook, world, () => hook.phase === 'ready').events
-    expect(rest).toEqual([{ type: 'reelComplete', fishId: null }])
+    expect(rest).toEqual([{ type: 'reelComplete', fishIds: [] }])
     expect([hook.x, hook.y]).toEqual([405, TIP.y + 4])
     expect(hook.reelDistancePx).toBe(0)
   })
@@ -235,11 +235,11 @@ describe('hook: depth limit and reel', () => {
     stepUntil(hook, world, () => hook.phase === 'falling')
     expect(hook.attachFish(7)).toBe(true)
     expect(hook.phase).toBe('reeling')
-    expect(hook.hookedFishId).toBe(7)
+    expect(hook.hookedFishIds).toEqual([7])
     expect(hook.attachFish(8)).toBe(false)
     const { events } = stepUntil(hook, world, () => hook.phase === 'ready')
-    expect(events).toEqual([{ type: 'reelComplete', fishId: 7 }])
-    expect(hook.hookedFishId).toBeNull()
+    expect(events).toEqual([{ type: 'reelComplete', fishIds: [7] }])
+    expect(hook.hookedFishIds).toEqual([])
   })
 
   it('reel() works from casting and falling', () => {
@@ -250,7 +250,7 @@ describe('hook: depth limit and reel', () => {
     hook.reel()
     expect(hook.phase).toBe('reeling')
     const { events } = stepUntil(hook, world, () => hook.phase === 'ready')
-    expect(events).toEqual([{ type: 'reelComplete', fishId: null }])
+    expect(events).toEqual([{ type: 'reelComplete', fishIds: [] }])
   })
 
   it('reel duration scales with distance and respects min / max', () => {
@@ -279,5 +279,49 @@ describe('hook: depth limit and reel', () => {
     expect(mid.ms).toBeGreaterThan(reelMinMs + 100)
     expect(long.ms).toBeGreaterThanOrEqual(reelMaxMs)
     expect(long.ms).toBeLessThanOrEqual(reelMaxMs + stepMs)
+  })
+
+  it('holds several fish, attaching more while reeling, up to its capacity', () => {
+    const world = shallow()
+    const hook = createHook({ castRangePx: 200, sizePx: 10, fishCapacity: 2 }, TIP)
+    hook.cast(400, 200, world)
+    stepUntil(hook, world, () => hook.phase === 'falling')
+    expect(hook.attachFish(1)).toBe(true)
+    stepN(hook, world, 2)
+    expect(hook.attachFish(2)).toBe(true)
+    expect(hook.attachFish(3)).toBe(false)
+    const { events } = stepUntil(hook, world, () => hook.phase === 'ready')
+    expect(events).toEqual([{ type: 'reelComplete', fishIds: [1, 2] }])
+    expect([hook.x, hook.y]).toEqual([TIP.x, TIP.y])
+  })
+
+  it('can be steered sideways while reeling', () => {
+    const xAfter = (steerX: number) => {
+      const world = shallow()
+      const hook = createHook({ castRangePx: 1000, sizePx: 10 }, TIP)
+      hook.cast(400, 1000, world)
+      stepUntil(hook, world, () => hook.phase === 'falling')
+      hook.reel()
+      stepN(hook, world, 20, { steer: { x: steerX, y: 0 }, fastSink: false })
+      return hook.x
+    }
+    expect(xAfter(600)).toBeGreaterThan(xAfter(200) + 50)
+  })
+
+  it('a heavier weight scales the click depth up to the cast range', () => {
+    const world = createWorld(AREAS.moonlit_abyss, 2000)
+    const hook = createHook({ castRangePx: TUNING.hook.castRangePx * 5, sizePx: 10 }, TIP)
+    hook.cast(400, TUNING.hook.castRangePx, world)
+    stepUntil(hook, world, () => hook.phase === 'falling')
+    expect(hook.y).toBe(TUNING.hook.castRangePx * 5)
+  })
+
+  it('a current pushes the falling hook', () => {
+    const world = shallow()
+    const hook = createHook({ castRangePx: 200, sizePx: 10 }, TIP)
+    hook.cast(400, 200, world)
+    stepUntil(hook, world, () => hook.phase === 'falling')
+    stepN(hook, world, 30, { ...IDLE, pushX: 1800 })
+    expect(hook.x).toBeGreaterThan(430)
   })
 })

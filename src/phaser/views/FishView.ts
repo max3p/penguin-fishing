@@ -16,8 +16,11 @@ const WRIGGLE_FLIPS_PER_S = 7
 /** Mouth sits this fraction of the body length above the sprite centre. */
 const MOUTH_FROM_CENTRE = 0.5
 
+/** Horizontal gap between fish sharing the hook, world px. */
+const HOOKED_SPREAD_PX = 5 * ART_PX
+
 export interface HookedFishRender {
-  fish: FishState
+  fish: readonly FishState[]
   /** Rendered hook position (interpolated). */
   x: number
   y: number
@@ -37,12 +40,7 @@ export class FishView {
     this.scene = scene
   }
 
-  update(
-    fish: ReadonlyMap<number, FishState>,
-    alpha: number,
-    hooked: HookedFishRender | null,
-    timeS: number,
-  ): void {
+  update(fish: ReadonlyMap<number, FishState>, alpha: number, hooked: HookedFishRender, timeS: number): void {
     this.seen.clear()
 
     for (const f of fish.values()) {
@@ -55,16 +53,17 @@ export class FishView {
       setDepthIfChanged(sprite, Layer.Fish)
     }
 
-    if (hooked) {
-      const f = hooked.fish
+    hooked.fish.forEach((f, i) => {
       const sprite = this.spriteFor(f)
       this.seen.add(f.id)
       sprite.setFlipX(false)
       sprite.setFlipY(Math.floor(timeS * WRIGGLE_FLIPS_PER_S) % 2 === 1)
       sprite.setRotation(HANGING_ROTATION)
-      sprite.setPosition(hooked.x, hooked.y + f.lengthPx * MOUTH_FROM_CENTRE)
+      // Fan several fish out to alternating sides: 0, -1, +1, -2, +2...
+      const side = (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2)
+      sprite.setPosition(hooked.x + side * HOOKED_SPREAD_PX, hooked.y + f.lengthPx * MOUTH_FROM_CENTRE)
       setDepthIfChanged(sprite, Layer.HookedFish)
-    }
+    })
 
     for (const [id, sprite] of this.active) {
       if (this.seen.has(id)) continue
